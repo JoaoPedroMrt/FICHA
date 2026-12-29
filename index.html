@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro" class="sem-codigo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fichas do Ascensum</title>
+<meta name="description" content="Crie e controle fichas de personagem do RPG Ascensum: raça, classe, profissão, status, inventário e habilidades com cálculo automático.">
+<meta name="theme-color" content="#FBF2D8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.500c2.500 0 3.500 2 5.700 2.700s4.400 0 6 2 .8 4 1.700 6.200 2.900 3.300 2.600 5.600-2.200 3.400-2.900 5.600.2 4.400-1.900 6-4.100.7-6.200 1.600-3.200 2.300-5.500 2-3.400-2-5.700-2.700-4.400.1-6-1.900-.8-4.100-1.700-6.200S-.7 19 .100 16.700s2.300-3.300 3-5.500-.1-4.500 2-6 4.200-.7 6.400-1.600S13.600 1.500 16 1.500Z' fill='%23B5443C'/%3E%3Cpath d='m9.500 24 5.300-16h2.600l5.200 16h-3l-1.200-3.800h-4.700L12.500 24Zm5-6.500h3.200L16.100 12Z' fill='%23FBF2D8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Letras do site. Sem internet, entram as letras do próprio aparelho. -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&amp;family=IM+Fell+Double+Pica:ital@0;1&amp;display=swap">
+<link rel="stylesheet" href="estilo.css">
+<script>
+  // espera o app.js com a página em branco; se ele não vier, o fim deste arquivo mostra o aviso
+  document.documentElement.className = "abrindo";
+  // aplica o tema antes de desenhar, para a página não piscar
+  try { document.documentElement.dataset.tema = JSON.parse(localStorage.getItem("ascensum:v1")).tema === "escuro" ? "escuro" : "claro"; } catch {}
+</script>
+</head>
+<body>
+
+<!-- Só aparece se o código do site não abrir. -->
+<div class="capitulo vazio aviso-codigo">
+  <h2>Abra este arquivo no navegador</h2>
+  <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+  <p>Aqui aparece só a página, sem o código que faz a ficha funcionar. No navegador, o index.html precisa estar na mesma pasta que estilo.css, dados.js, regras.js, app.js e papel.jpg.</p>
+</div>
+
+<!-- ============================== BARRA DO TEMPO ============================== -->
+<header class="tempo">
+  <button type="button" class="bt abre-fichas" id="abre-fichas" aria-controls="fichas" aria-expanded="false">
+    <svg class="icone" aria-hidden="true"><use href="#i-marcador"/></svg><span>Fichas</span>
+  </button>
+  <p class="marca">Ascensum</p>
+  <button type="button" class="hora" id="hora" title="Acertar o relógio">
+    <svg class="hora-figura" aria-hidden="true"><use id="hora-figura" href="#h-0"/></svg>
+    <span><b id="hora-nome"></b> <span id="hora-turno"></span></span>
+  </button>
+  <ol class="dia" id="dia" aria-hidden="true"></ol>
+  <div class="tempo-botoes">
+    <button type="button" class="bt" id="desfazer" title="Voltar o último avanço">
+      <svg class="icone" aria-hidden="true"><use href="#i-desfazer"/></svg><span>Desfazer</span>
+    </button>
+    <button type="button" class="bt principal" id="avancar">
+      <svg class="icone" aria-hidden="true"><use href="#i-avancar"/></svg><span>Avançar turno</span>
+    </button>
+  </div>
+</header>
+
+<div class="mesa">
+
+  <!-- ============================== FICHAS SALVAS ============================== -->
+  <aside class="fichas" id="fichas" aria-label="Fichas salvas">
+    <div class="fichas-topo">
+      <h2>Fichas salvas</h2>
+      <button type="button" class="bt so-icone fecha-fichas" id="fecha-fichas" aria-label="Fechar a lista de fichas">
+        <svg class="icone" aria-hidden="true"><use href="#i-fechar"/></svg>
+      </button>
+    </div>
+    <button type="button" class="bt" id="nova">
+      <svg class="icone" aria-hidden="true"><use href="#i-tinteiro"/></svg>Nova ficha
+    </button>
+    <ul id="lista-fichas"></ul>
+    <p class="nota" id="nota-cadeado">O cadeado fechado protege a ficha: ela não perde fome nem sede quando o turno avança.</p>
+    <p class="nota">As fichas ficam só neste navegador. Exporte uma cópia de vez em quando.</p>
+  </aside>
+  <button type="button" class="cortina" id="cortina" aria-label="Fechar a lista de fichas" tabindex="-1"></button>
+
+  <!-- ============================== FICHA ABERTA ============================== -->
+  <main id="principal">
+    <div class="recado" id="recado" role="alert" hidden></div>
+
+    <section class="rosto" aria-labelledby="titulo">
+      <svg class="rosto-alaude" viewBox="0 0 174 138" aria-hidden="true"><use href="#o-alaude"/></svg>
+      <div class="rosto-texto">
+        <p id="antetitulo">A história de</p>
+        <h1 id="titulo"></h1>
+        <p id="subtitulo"></p>
+      </div>
+      <svg class="rosto-selo" id="selo" viewBox="0 0 100 100" aria-hidden="true"><use href="#o-selo"/></svg>
+    </section>
+
+    <div class="acoes" role="group" aria-label="Ações da ficha">
+      <button type="button" class="bt principal so-com-ficha" id="salvar"><svg class="icone" aria-hidden="true"><use href="#i-selo"/></svg>Salvar</button>
+      <button type="button" class="bt so-com-ficha" id="exportar"><svg class="icone" aria-hidden="true"><use href="#i-exportar"/></svg>Exportar</button>
+      <button type="button" class="bt" id="importar"><svg class="icone" aria-hidden="true"><use href="#i-importar"/></svg>Importar</button>
+      <button type="button" class="bt so-com-ficha" id="limpar"><svg class="icone" aria-hidden="true"><use href="#i-limpar"/></svg>Limpar</button>
+      <button type="button" class="bt so-com-ficha" id="apagar"><svg class="icone" aria-hidden="true"><use href="#i-apagar"/></svg>Apagar</button>
+      <button type="button" class="bt" id="tema"><svg class="icone" aria-hidden="true"><use id="tema-figura" href="#i-lua"/></svg><span id="tema-nome">Tema</span></button>
+      <p class="estado so-com-ficha" id="estado"></p>
+    </div>
+    <input type="file" id="arquivo" accept=".json,application/json" multiple hidden>
+
+    <div class="capitulo vazio" id="vazio" hidden>
+      <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+      <p>Esta página ainda está em branco. Crie uma ficha ou importe uma que você já exportou.</p>
+      <button type="button" class="bt principal" id="vazio-nova"><svg class="icone" aria-hidden="true"><use href="#i-tinteiro"/></svg>Nova ficha</button>
+    </div>
+
+    <nav class="atalhos so-com-ficha" aria-label="Capítulos da ficha">
+      <a href="#informacoes">Informações</a>
+      <a href="#status">Status</a>
+      <a href="#valores">Atributos e perícias</a>
+      <a href="#bonus">Bônus gerais</a>
+      <a href="#equipamento">Armadura e arma</a>
+      <a href="#inventario">Inventário</a>
+      <a href="#habilidades">Habilidades</a>
+      <a href="#moedas">Moedas e XP</a>
+    </nav>
+
+    <div class="paginas so-com-ficha">
+      <div class="pagina">
+
+        <section class="capitulo" id="informacoes">
+          <header class="cap-topo">
+            <span class="capitular" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>I</b></span>
+            <p>Capítulo I</p>
+            <h2 aria-label="Informações">nformações</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <div class="campos">
+            <label class="linha">Nome do personagem
+              <input class="campo grande" id="nome" data-campo="nome" autocomplete="off" maxlength="80">
+            </label>
+            <label class="linha">Nome do jogador
+              <input class="campo" data-campo="jogador" autocomplete="off" maxlength="80">
+            </label>
+            <div class="escolher"><span id="r-raca">Raça</span><button type="button" id="ver-raca" aria-describedby="r-raca"></button></div>
+            <div class="escolher"><span id="r-semi">Semi-raça</span><button type="button" id="ver-semirraca" aria-describedby="r-semi"></button></div>
+            <div class="escolher"><span id="r-classe">Classe</span><button type="button" id="ver-classe" aria-describedby="r-classe"></button></div>
+            <div class="escolher"><span id="r-prof">Profissão</span><button type="button" id="ver-profissao" aria-describedby="r-prof"></button></div>
+          </div>
+        </section>
+
+        <section class="capitulo" id="status">
+          <header class="cap-topo">
+            <span class="capitular v2" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>S</b></span>
+            <p>Capítulo II</p>
+            <h2 aria-label="Status">tatus</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <div id="avisos-status"></div>
+          <div id="barras"></div>
+        </section>
+
+        <section class="capitulo" id="valores">
+          <header class="cap-topo">
+            <span class="capitular v3" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>A</b></span>
+            <p>Capítulo III</p>
+            <h2 aria-label="Atributos e perícias">tributos e perícias</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <div class="valores-topo"><h3>Atributos</h3><span>Pontos</span><span>Total</span></div>
+          <div class="escolhas" id="escolhas-atributos"></div>
+          <ul class="valores" id="atributos"></ul>
+          <div class="valores-topo"><h3>Perícias</h3><span>Pontos</span><span>Total</span></div>
+          <div class="escolhas" id="escolhas-pericias"></div>
+          <ul class="valores" id="pericias"></ul>
+        </section>
+
+        <section class="capitulo" id="bonus">
+          <header class="cap-topo">
+            <span class="capitular v4" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>B</b></span>
+            <p>Capítulo IV</p>
+            <h2 aria-label="Bônus gerais">ônus gerais</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <div id="bonus-texto"></div>
+        </section>
+
+      </div>
+      <div class="pagina">
+
+        <section class="capitulo" id="equipamento">
+          <header class="cap-topo">
+            <span class="capitular v3" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>A</b></span>
+            <p>Capítulo V</p>
+            <h2 aria-label="Armadura e arma">rmadura e arma</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <div class="equipamento">
+            <fieldset>
+              <legend>Armadura</legend>
+              <label class="linha">Nome <input class="campo" data-campo="armadura.nome" autocomplete="off"></label>
+              <label>Valor de defesa <input class="campo" data-campo="armadura.defesa" type="number" step="any" inputmode="decimal"></label>
+              <label>Bônus de habilidades <input class="campo" data-campo="armadura.bonus" autocomplete="off"></label>
+              <label class="linha">Descrição <textarea class="campo" data-campo="armadura.descricao" rows="2"></textarea></label>
+              <label class="linha">Habilidade <textarea class="campo" data-campo="armadura.habilidade" rows="2"></textarea></label>
+            </fieldset>
+            <fieldset>
+              <legend>Arma</legend>
+              <label class="linha">Nome <input class="campo" data-campo="arma.nome" autocomplete="off"></label>
+              <label>Dano <input class="campo" data-campo="arma.dano" autocomplete="off"></label>
+              <label>Potencial <input class="campo" data-campo="arma.potencial" type="number" step="any" inputmode="decimal"></label>
+              <label class="linha">Descrição <textarea class="campo" data-campo="arma.descricao" rows="2"></textarea></label>
+              <label class="linha">Habilidade <textarea class="campo" data-campo="arma.habilidade" rows="2"></textarea></label>
+            </fieldset>
+          </div>
+          <p class="nota">O valor e o bônus da armadura não somam no atributo Defesa.</p>
+        </section>
+
+        <section class="capitulo" id="inventario">
+          <header class="cap-topo">
+            <span class="capitular" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>I</b></span>
+            <p>Capítulo VI</p>
+            <h2 aria-label="Inventário">nventário</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <div class="espaco">
+            <p class="espaco-conta"><b id="inv-usado"></b> de <b id="inv-espaco"></b> espaços</p>
+            <div class="trilho"><i id="inv-barra"></i></div>
+            <p class="nota" id="inv-partes"></p>
+            <div class="espaco-extra"><span id="r-extra">Espaço extra (mochilas e bolsas)</span><span id="inv-extra"></span></div>
+          </div>
+          <p class="alerta" id="inv-alerta" role="alert" hidden></p>
+          <ul class="itens" id="itens"></ul>
+          <div class="botoes">
+            <button type="button" class="bt" id="novo-item"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Novo item</button>
+            <button type="button" class="bt" id="itens-base"></button>
+          </div>
+        </section>
+
+        <section class="capitulo" id="habilidades">
+          <header class="cap-topo">
+            <span class="capitular v2" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>H</b></span>
+            <p>Capítulo VII</p>
+            <h2 aria-label="Habilidades">abilidades</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <h3>Poder espiritual</h3>
+          <div class="poder">
+            <label>Nome <input class="campo grande" data-campo="poder.nome" autocomplete="off"></label>
+            <div class="poder-nivel"><span>Nível</span><span id="poder-nivel"></span></div>
+            <label class="linha">Descrição <textarea class="campo" data-campo="poder.texto" rows="6"></textarea></label>
+          </div>
+          <div id="lista-habilidades"></div>
+        </section>
+
+        <section class="capitulo" id="moedas">
+          <header class="cap-topo">
+            <span class="capitular v4" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>M</b></span>
+            <p>Capítulo VIII</p>
+            <h2 aria-label="Moedas e XP">oedas e XP</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <ul class="moedas" id="lista-moedas"></ul>
+          <p class="nota" id="em-cobre"></p>
+          <ul class="moedas" id="xp"></ul>
+        </section>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ============================== JANELAS ============================== -->
+<dialog class="livro" id="janela" aria-labelledby="janela-titulo"></dialog>
+<dialog class="bilhete" id="pergunta" aria-labelledby="pergunta-titulo"></dialog>
+<div class="torrada" id="torrada" role="status" aria-live="polite"></div>
+
+<!-- ============================== DESENHOS ============================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="o-arabesco" viewBox="-200 -14 400 28"><g id="o-ramo"><path d="M13.6 0.8C14.4 0.2 16.9 -1.8 18.5 -2.6C20.2 -3.5 21.7 -4 23.3 -4.2C24.9 -4.3 26.4 -4 28 -3.4C29.6 -2.9 31.3 -1.8 33 -0.9C34.7 0.1 36.4 1.4 38.1 2.3C39.9 3.1 41.7 4 43.5 4.4C45.3 4.9 47.1 4.9 48.9 4.7C50.7 4.5 52.4 3.8 54.2 3.1C55.9 2.5 57.6 1.4 59.3 0.7C61 -0.1 62.7 -0.9 64.3 -1.4C66 -1.9 67.6 -2.2 69.2 -2.3C70.9 -2.4 72.5 -2.1 74.2 -1.8C75.8 -1.4 77.5 -0.8 79.2 -0.3C80.9 0.3 82.6 1 84.4 1.4C86.1 1.9 87.9 2.3 89.6 2.5C91.3 2.6 93.1 2.6 94.8 2.5C96.6 2.3 98.3 2 100 1.6C101.7 1.3 103.4 0.9 105.1 0.5C106.8 0.2 108.5 -0.1 110.2 -0.2C111.8 -0.4 113.5 -0.5 115.2 -0.4C116.9 -0.4 118.6 -0.3 120.3 -0.2C122 0 124.1 0.2 125.4 0.3C126.7 0.4 127.5 0.4 128 0.4L128 -0.4C127.6 -0.5 126.8 -0.5 125.5 -0.6C124.2 -0.8 122.1 -1 120.4 -1.1C118.7 -1.3 117 -1.4 115.2 -1.5C113.5 -1.5 111.8 -1.5 110.1 -1.3C108.3 -1.2 106.6 -0.9 104.9 -0.5C103.2 -0.2 101.5 0.2 99.8 0.5C98.1 0.8 96.4 1.2 94.7 1.3C93.1 1.4 91.4 1.4 89.7 1.2C88.1 1 86.4 0.6 84.7 0.2C83.1 -0.3 81.4 -1 79.7 -1.5C78 -2.1 76.2 -2.8 74.5 -3.1C72.7 -3.5 71 -3.8 69.2 -3.7C67.4 -3.7 65.6 -3.3 63.9 -2.8C62.1 -2.3 60.4 -1.4 58.7 -0.7C57 0.1 55.3 1.1 53.6 1.7C51.9 2.3 50.3 2.9 48.7 3.1C47 3.3 45.5 3.2 43.9 2.9C42.2 2.5 40.6 1.6 39 0.8C37.3 -0.1 35.6 -1.4 33.9 -2.3C32.2 -3.3 30.4 -4.5 28.6 -5.1C26.9 -5.7 25 -6.1 23.2 -6C21.3 -5.8 19.5 -5.1 17.7 -4.3C15.9 -3.4 13.3 -1.3 12.4 -0.8ZM20.6 -3.9C21 -3.8 22.2 -3.8 23 -3.6C23.8 -3.5 24.6 -3.3 25.3 -3C26.1 -2.7 26.8 -2.4 27.4 -1.9C28.1 -1.5 28.7 -0.9 29.2 -0.3C29.6 0.3 30 1 30.2 1.7C30.4 2.4 30.5 3.2 30.3 3.9C30.1 4.6 29.7 5.4 29.2 5.9C28.7 6.3 27.8 6.7 27.2 6.7C26.5 6.7 25.6 6.3 25.2 5.8C24.8 5.3 24.8 4.1 24.7 3.8L24.1 3.7C24.2 4.1 24.2 5.7 24.8 6.3C25.3 7 26.4 7.4 27.2 7.4C28.1 7.4 29.1 7 29.8 6.4C30.4 5.9 30.9 4.9 31.2 4.1C31.4 3.3 31.3 2.2 31.1 1.4C30.9 0.5 30.5 -0.3 30 -1C29.5 -1.7 28.8 -2.3 28.1 -2.9C27.4 -3.4 26.6 -3.8 25.8 -4.1C24.9 -4.4 24.1 -4.7 23.3 -4.9C22.4 -5.1 21.1 -5.2 20.7 -5.2ZM23.3 3.7a1.1 1.1 0 1 0 2.3 0a1.1 1.1 0 1 0 -2.3 0ZM43.7 4.3C44.1 4.2 45.3 4.1 46.1 3.8C46.8 3.6 47.6 3.4 48.3 3C49 2.6 49.8 2.2 50.4 1.7C51 1.2 51.6 0.6 52.1 -0.1C52.5 -0.8 52.9 -1.6 53 -2.4C53.2 -3.2 53.2 -4.1 52.9 -4.9C52.7 -5.6 52.2 -6.5 51.6 -7C51 -7.5 50 -7.9 49.2 -7.8C48.4 -7.8 47.4 -7.4 46.9 -6.8C46.4 -6.2 46.4 -4.8 46.3 -4.3L46.9 -4.4C47 -4.7 47 -5.8 47.4 -6.3C47.7 -6.7 48.5 -7.1 49.1 -7.1C49.7 -7.1 50.5 -6.8 51 -6.4C51.5 -6 51.9 -5.3 52.1 -4.7C52.2 -4 52.2 -3.3 52.1 -2.6C51.9 -2 51.6 -1.3 51.2 -0.7C50.8 -0.1 50.3 0.4 49.7 0.8C49.2 1.2 48.5 1.6 47.8 1.9C47.2 2.2 46.5 2.4 45.8 2.6C45.1 2.8 44 2.9 43.6 3ZM45.5 -4.4a1.1 1.1 0 1 0 2.3 0a1.1 1.1 0 1 0 -2.3 0ZM66.5 -2.1C66.9 -2 67.8 -1.8 68.4 -1.6C69 -1.4 69.6 -1.2 70.2 -0.9C70.7 -0.6 71.3 -0.3 71.7 0.1C72.2 0.5 72.6 1 73 1.5C73.3 2 73.6 2.5 73.7 3.1C73.8 3.7 73.8 4.3 73.6 4.9C73.5 5.4 73.1 6 72.7 6.4C72.3 6.7 71.7 7 71.1 7C70.6 7 69.9 6.8 69.6 6.4C69.2 6 69.2 5.1 69.1 4.8L68.5 4.8C68.6 5.2 68.7 6.4 69.2 6.9C69.6 7.4 70.5 7.7 71.2 7.7C71.9 7.8 72.8 7.4 73.3 6.9C73.8 6.5 74.3 5.8 74.5 5.1C74.7 4.4 74.7 3.6 74.6 2.9C74.5 2.2 74.2 1.5 73.8 0.9C73.5 0.2 73 -0.3 72.4 -0.8C71.9 -1.3 71.3 -1.7 70.7 -2C70.1 -2.3 69.4 -2.6 68.8 -2.9C68.1 -3.1 67.1 -3.3 66.8 -3.4ZM67.6 4.8a1.1 1.1 0 1 0 2.3 0a1.1 1.1 0 1 0 -2.3 0ZM88.5 2.3C88.8 2.3 89.6 2.1 90.1 1.9C90.7 1.7 91.2 1.4 91.7 1.1C92.2 0.9 92.6 0.5 93.1 0.2C93.5 -0.2 93.9 -0.7 94.2 -1.2C94.5 -1.7 94.8 -2.2 94.9 -2.8C95 -3.4 95 -4 94.8 -4.6C94.7 -5.2 94.4 -5.8 93.9 -6.2C93.5 -6.6 92.9 -6.9 92.3 -7C91.7 -7 91 -6.9 90.5 -6.5C90.1 -6.1 89.9 -5.1 89.7 -4.9L90.3 -4.8C90.4 -5 90.6 -5.7 90.9 -5.9C91.2 -6.2 91.7 -6.3 92.1 -6.2C92.5 -6.2 93 -5.9 93.3 -5.6C93.6 -5.3 93.8 -4.9 93.9 -4.5C94 -4 94 -3.5 93.9 -3.1C93.8 -2.6 93.6 -2.2 93.3 -1.8C93.1 -1.4 92.7 -1 92.4 -0.7C92 -0.4 91.6 -0.1 91.1 0.1C90.7 0.3 90.2 0.5 89.7 0.6C89.3 0.8 88.5 1 88.3 1ZM88.9 -4.8a1.1 1.1 0 1 0 2.3 0a1.1 1.1 0 1 0 -2.3 0ZM32.2 -2.4C34 0 37.8 -0.7 40.7 -3.3C37.4 -4.4 33.4 -4.8 32.2 -2.4ZM56.4 1.2C56.9 3.9 60.4 4.6 64.4 2.7C61.9 1.3 58.6 -0.2 56.4 1.2ZM79.4 -0.9C81.3 0.7 84.2 -0.5 86.2 -2.9C83.3 -3.3 80 -3 79.4 -0.9ZM101.2 0.8C101 2.9 103.5 3.9 106.7 3.3C105.1 1.8 103 0.1 101.2 0.8ZM116.5 -0.9C118 -0.2 119.6 -1.5 120.4 -3.5C118.5 -3.2 116.4 -2.4 116.5 -0.9ZM128 -0.5L196 -.15L196 .15L128 0.4ZM138.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM146 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z"/></g><use href="#o-ramo" transform="scale(-1,1)"/><path d="M0 0C-0.8 2.8 2.3 5.7 6.7 6.7C5.2 3.5 2.8 -0.1 0 0ZM0 0C-2.8 -0.8 -5.7 2.3 -6.7 6.7C-3.5 5.2 0.1 2.8 0 0ZM0 0C0.8 -2.8 -2.3 -5.7 -6.7 -6.7C-5.2 -3.5 -2.8 0.1 0 0ZM0 0C2.8 0.8 5.7 -2.3 6.7 -6.7C3.5 -5.2 -0.1 -2.8 0 0ZM0 -4.2L4.2 0L0 4.2L-4.2 0Z"/></symbol>
+<symbol id="o-vinha" viewBox="0 0 72 72"><path d="M9.4 55.6C9.1 54.6 8 51.3 7.6 49.1C7.2 46.9 7.2 44.6 7.2 42.5C7.1 40.3 7.2 38.3 7.3 36.2C7.4 34.1 7.4 32.1 7.6 30C7.8 28 8 25.8 8.6 23.8C9.1 21.8 9.7 19.7 10.8 17.9C11.8 16.1 13.2 14.5 14.9 13.2C16.5 12 18.5 11.1 20.5 10.5C22.5 9.9 24.6 9.6 26.6 9.5C28.7 9.3 30.7 9.3 32.6 9.3C34.5 9.4 36.4 9.5 38.3 9.6C40.2 9.8 42.1 10 43.9 10.3C45.8 10.7 47.7 11.1 49.4 11.9C51.1 12.6 52.9 13.6 54.2 14.8C55.6 16 56.8 17.6 57.7 19.2C58.5 20.8 59 22.8 59.4 24.6C59.8 26.4 59.9 28.2 60 30C60.1 31.8 60 33.5 59.9 35.2C59.8 36.9 59.7 38.6 59.4 40.3C59.1 41.9 58.8 43.6 58.3 45.2C57.8 46.7 57.1 48.3 56.2 49.7C55.3 51.1 54.2 52.4 52.9 53.4C51.7 54.4 50.1 55.1 48.6 55.7C47.1 56.3 45.4 56.6 43.9 56.8C42.3 57.1 40.7 57.1 39.2 57.1C37.7 57.1 36.2 57 34.7 56.8C33.3 56.6 31.8 56.3 30.5 56C29.1 55.6 27.7 55.1 26.4 54.5C25.2 53.8 23.9 53 22.9 52.1C21.9 51.1 21 50 20.3 48.8C19.6 47.6 19.2 46.2 18.8 44.9C18.4 43.6 18.3 42.2 18.2 40.9C18.1 39.6 18.1 38.3 18.2 37.1C18.3 35.8 18.5 34.6 18.7 33.4C19 32.2 19.4 31 19.8 29.9C20.3 28.8 20.9 27.7 21.6 26.8C22.3 25.9 23.1 25 24 24.3C24.9 23.6 25.9 23.1 27 22.6C28 22.2 29.1 21.9 30.2 21.7C31.3 21.5 32.4 21.5 33.4 21.5C34.4 21.5 35.5 21.6 36.5 21.8C37.4 21.9 38.4 22.2 39.3 22.5C40.2 22.9 41.1 23.3 41.9 23.8C42.6 24.3 43.4 24.9 44 25.6C44.6 26.3 45.1 27 45.6 27.8C46 28.5 46.3 29.4 46.5 30.2C46.8 31 46.9 31.8 47 32.7C47 33.5 47 34.3 46.9 35C46.8 35.8 46.6 36.6 46.4 37.3C46.2 37.9 45.8 38.6 45.5 39.2C45.1 39.8 44.7 40.4 44.2 40.8C43.7 41.3 42.9 41.9 42.7 42.1L43.2 42.9C43.5 42.7 44.4 42.1 44.9 41.6C45.5 41 46 40.4 46.4 39.8C46.8 39.1 47.2 38.4 47.4 37.6C47.7 36.8 47.9 36 48 35.2C48.1 34.3 48.2 33.5 48.1 32.6C48.1 31.7 47.9 30.8 47.7 29.9C47.4 29 47.1 28.1 46.6 27.2C46.2 26.3 45.6 25.5 44.9 24.8C44.2 24 43.4 23.3 42.5 22.8C41.7 22.2 40.7 21.7 39.8 21.3C38.8 21 37.8 20.7 36.7 20.5C35.6 20.3 34.5 20.1 33.4 20.1C32.3 20.1 31.1 20.2 30 20.4C28.8 20.6 27.6 20.9 26.5 21.3C25.3 21.8 24.1 22.4 23.1 23.2C22.1 24 21.2 24.9 20.4 25.9C19.6 27 19 28.1 18.5 29.3C17.9 30.5 17.6 31.8 17.3 33C16.9 34.3 16.8 35.6 16.6 36.9C16.5 38.3 16.5 39.6 16.6 41C16.7 42.4 16.9 43.9 17.2 45.3C17.6 46.7 18.1 48.2 18.9 49.6C19.6 50.9 20.6 52.2 21.8 53.3C22.9 54.4 24.3 55.3 25.7 56C27 56.7 28.5 57.2 30 57.6C31.5 58 33 58.3 34.5 58.5C36.1 58.7 37.6 58.8 39.2 58.9C40.8 58.9 42.4 58.9 44.1 58.6C45.8 58.4 47.6 58.1 49.2 57.5C50.9 56.8 52.7 56 54.1 54.9C55.5 53.7 56.8 52.2 57.8 50.7C58.8 49.2 59.5 47.4 60.1 45.7C60.7 44 61 42.3 61.3 40.6C61.6 38.8 61.8 37.1 61.9 35.3C62 33.6 62.1 31.8 62 29.9C61.9 28.1 61.9 26.1 61.4 24.2C61 22.2 60.5 20.1 59.5 18.3C58.5 16.5 57.2 14.6 55.6 13.2C54.1 11.8 52.1 10.7 50.2 9.9C48.3 9.1 46.3 8.6 44.3 8.2C42.4 7.8 40.4 7.6 38.5 7.4C36.5 7.3 34.7 7.2 32.7 7.1C30.7 7.1 28.6 7 26.5 7.2C24.3 7.4 22 7.6 19.9 8.3C17.7 9 15.3 10 13.5 11.4C11.6 12.8 10 14.8 8.8 16.7C7.6 18.7 6.9 21.1 6.3 23.3C5.7 25.5 5.5 27.7 5.3 29.8C5 31.9 5 34 4.9 36.1C4.8 38.2 4.7 40.3 4.7 42.5C4.8 44.7 4.8 47.1 5.2 49.4C5.6 51.8 6.8 55.4 7.1 56.6ZM40.9 42.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM7.1 56.6C7.3 57 7.8 58.3 8.2 59.1C8.6 59.9 9 60.7 9.5 61.5C9.9 62.3 10.4 63 10.9 63.8C11.4 64.5 12 65.3 12.5 66C13.1 66.7 14.1 67.7 14.4 68L16.9 65.5C16.6 65.2 15.7 64.4 15.1 63.8C14.5 63.2 14 62.6 13.5 61.9C12.9 61.3 12.4 60.6 12 59.9C11.5 59.3 11 58.6 10.6 57.9C10.2 57.1 9.6 56 9.4 55.6ZM7.1 30.2C7.2 30 7.5 29.3 7.7 28.9C7.9 28.5 8.2 28 8.4 27.6C8.7 27.2 9 26.8 9.3 26.5C9.6 26.1 9.9 25.7 10.2 25.4C10.6 25.1 11 24.8 11.3 24.6C11.7 24.3 12.2 24.1 12.6 24C13 23.8 13.5 23.7 14 23.7C14.4 23.7 14.9 23.8 15.3 23.9C15.7 24 16.2 24.2 16.5 24.5C16.8 24.8 17.1 25.4 17.3 25.6L17.8 25.4C17.7 25.1 17.3 24.4 16.9 24C16.5 23.6 16 23.4 15.5 23.2C15 23 14.4 22.9 13.9 22.9C13.4 22.9 12.8 23 12.3 23.1C11.8 23.3 11.3 23.5 10.8 23.7C10.4 24 9.9 24.3 9.5 24.7C9.1 25 8.7 25.4 8.4 25.8C8 26.1 7.7 26.6 7.4 27C7.1 27.4 6.8 27.8 6.6 28.3C6.3 28.7 6 29.4 5.8 29.6ZM16.4 25.5a1.1 1.1 0 1 0 2.3 0a1.1 1.1 0 1 0 -2.3 0ZM34.7 8.9C34.9 9 35.6 9.3 36 9.5C36.5 9.7 36.9 10 37.3 10.2C37.7 10.4 38.1 10.7 38.5 11C38.9 11.3 39.3 11.6 39.6 11.9C39.9 12.3 40.2 12.6 40.5 13C40.7 13.4 41 13.8 41.1 14.2C41.3 14.7 41.4 15.1 41.4 15.6C41.5 16 41.4 16.5 41.3 16.9C41.2 17.4 41 17.8 40.7 18.1C40.4 18.5 39.8 18.8 39.7 19L39.9 19.5C40.2 19.3 40.9 18.9 41.3 18.5C41.6 18.1 41.9 17.6 42.1 17.1C42.2 16.6 42.3 16 42.3 15.5C42.3 15 42.1 14.4 42 13.9C41.8 13.4 41.6 12.9 41.3 12.4C41 12 40.7 11.6 40.3 11.2C40 10.8 39.6 10.4 39.2 10.1C38.8 9.8 38.4 9.5 37.9 9.2C37.5 8.9 37.1 8.6 36.6 8.4C36.1 8.1 35.4 7.8 35.2 7.7ZM38.7 19.2a1.1 1.1 0 1 0 2.3 0a1.1 1.1 0 1 0 -2.3 0ZM60.4 29.8C60.3 30 60.1 30.6 59.9 31C59.8 31.5 59.6 31.9 59.4 32.3C59.2 32.7 59 33.1 58.8 33.5C58.6 33.8 58.3 34.2 58 34.5C57.7 34.9 57.4 35.2 57.1 35.5C56.8 35.8 56.4 36 56 36.2C55.7 36.4 55.2 36.6 54.8 36.6C54.4 36.7 54 36.8 53.6 36.7C53.2 36.7 52.7 36.5 52.4 36.3C52 36.1 51.6 35.6 51.5 35.5L51 35.8C51.1 36 51.6 36.7 52.1 36.9C52.5 37.2 53 37.4 53.5 37.5C54 37.5 54.5 37.5 55 37.5C55.5 37.4 56 37.2 56.5 37C56.9 36.8 57.3 36.5 57.7 36.2C58.1 35.9 58.5 35.6 58.8 35.2C59.2 34.9 59.5 34.5 59.7 34.1C60 33.7 60.3 33.2 60.5 32.8C60.7 32.4 60.9 31.9 61.1 31.5C61.3 31.1 61.6 30.4 61.7 30.2ZM50.1 35.7a1.1 1.1 0 1 0 2.3 0a1.1 1.1 0 1 0 -2.3 0ZM47 56.5C46.8 56.5 46.3 56.4 45.9 56.4C45.5 56.3 45.1 56.3 44.7 56.2C44.4 56.1 44 56 43.6 55.9C43.3 55.7 42.9 55.6 42.6 55.4C42.3 55.2 42 55 41.7 54.8C41.4 54.6 41.1 54.3 40.9 54.1C40.7 53.8 40.5 53.5 40.3 53.1C40.2 52.8 40.1 52.5 40 52.1C40 51.8 40.1 51.4 40.2 51.1C40.3 50.7 40.6 50.3 40.7 50.2L40.3 49.8C40.1 49.9 39.7 50.5 39.5 50.9C39.4 51.3 39.3 51.8 39.3 52.2C39.3 52.6 39.4 53.1 39.6 53.5C39.7 53.9 39.9 54.3 40.2 54.6C40.4 55 40.7 55.3 41.1 55.6C41.4 55.9 41.8 56.1 42.1 56.3C42.5 56.6 42.9 56.7 43.3 56.9C43.6 57.1 44.1 57.2 44.5 57.3C44.9 57.4 45.3 57.5 45.7 57.6C46.1 57.7 46.7 57.8 46.9 57.8ZM39.3 50a1.1 1.1 0 1 0 2.3 0a1.1 1.1 0 1 0 -2.3 0ZM6 45.1C9.4 46.5 11.8 43.1 11.5 37.8C8.6 39.4 5.3 41.9 6 45.1ZM6.7 27.4C8.5 24.2 6.1 21 2.1 19.8C2.3 23.6 3.6 27.7 6.7 27.4ZM16.5 10.9C16.6 14.3 20.5 15 25 12.6C22.4 10.8 19 9 16.5 10.9ZM33.8 8.3C36.9 9.6 39.7 7.1 40.6 3.2C37 3.7 33.3 5.3 33.8 8.3ZM50.9 11.4C48.4 13.5 50.1 16.8 54.5 18.8C54.3 15.8 53.8 12.2 50.9 11.4ZM60.4 24.4C59.8 27.5 62.8 29.6 66.6 29.5C65.3 26.3 63 23.2 60.4 24.4ZM60.5 39.4C57.9 37.7 55.4 40.2 54.9 44.7C57.5 43.7 60.6 42.2 60.5 39.4ZM54.3 53.4C51.5 54.5 51.3 57.9 53.1 60.9C55.1 58.3 56.5 55 54.3 53.4ZM41.1 58C42.2 55.3 39.5 53.4 35.3 53.6C36.6 55.8 38.5 58.5 41.1 58ZM27.7 55.9C25.6 54 22.7 55.2 20.9 58.1C23.9 58.6 27.3 58.4 27.7 55.9ZM18.8 47.6C21.5 47.7 22.4 44.7 20.8 41C19.2 42.9 17.5 45.5 18.8 47.6ZM17.6 35.4C18.9 33.1 17.1 30.7 14.2 29.8C14.3 32.6 15.3 35.6 17.6 35.4ZM21.5 25.8C22.5 28.1 25.4 27.5 27.7 24.5C25.5 24.1 22.6 23.8 21.5 25.8ZM30.1 21.1C32.5 21.6 34.1 19.4 34.2 16.4C31.7 17.4 29.3 19 30.1 21.1ZM39.5 21.9C37.8 23.6 39.2 25.9 42.5 27.1C42.2 25 41.6 22.4 39.5 21.9ZM45.8 27C46.2 29.3 48.7 29.9 51.2 28.9C49.5 27.1 47.3 25.6 45.8 27ZM47.5 34.6C45.7 33.5 44 35.3 43.7 38.5C45.5 37.8 47.7 36.6 47.5 34.6ZM4.4 6a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0ZM64.4 6a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0ZM64.4 66a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z"/></symbol>
+<symbol id="o-alaude" viewBox="4 20 174 138"><g transform="translate(62 99) rotate(43)"><g transform="translate(0 -92) rotate(74)"><path d="M-6.5 2 -4 -39q4-3.5 8 0L6.5 2Z" fill="var(--madeira-2)"/><path d="M-5-9H-12M-4.6-17.5H-11.5M-4.2-26H-11M-3.8-34H-10.5M5-9H12M4.6-17.5H11.5M4.2-26H11M3.8-34H10.5" stroke="var(--madeira)" stroke-width="2" stroke-linecap="round"/><g fill="var(--madeira)"><circle cx="-13" cy="-9" r="2.3"/><circle cx="-12.5" cy="-17.5" r="2.3"/><circle cx="-12" cy="-26" r="2.3"/><circle cx="-11.5" cy="-34" r="2.3"/><circle cx="13" cy="-9" r="2.3"/><circle cx="12.5" cy="-17.5" r="2.3"/><circle cx="12" cy="-26" r="2.3"/><circle cx="11.5" cy="-34" r="2.3"/></g></g><path d="M0 62C-27 62-42 42-42 20-42-4-20-16-8.5-38L-7-46H7L8.5-38C20-16 42-4 42 20 42 42 27 62 0 62Z" fill="var(--madeira)"/><path d="M0 62C27 62 42 42 42 20 42-4 20-16 8.5-38L7-46H3C12-14 37-4 37 20 37 42 22 58-10 61.3-6.8 61.8-3.5 62 0 62Z" fill="var(--madeira-2)"/><path d="M0 57C-23 57-37 40-37 20-37-1-17.5-13-6.5-34H6.5C17.5-13 37-1 37 20 37 40 23 57 0 57Z" fill="var(--tampo)"/><path d="M0 57C23 57 37 40 37 20 37 3 25-8 15-21 22-4 31 4 31 21 31 41 18 52-9 56.3-6.2 56.8-3.2 57 0 57Z" fill="var(--tampo-2)"/><path d="M-24-2V44M-16-13V52M16-13V52M24-2V44" stroke="var(--madeira)" stroke-width=".7" opacity=".35"/><rect x="-7" y="-93" width="14" height="60" rx="1.5" fill="var(--madeira-2)"/><path d="M-7-87H7M-7-80.5H7M-7-73.5H7M-7-66H7M-7-58H7M-7-49H7" stroke="var(--tampo)" stroke-width="1.1"/><circle cy="12" r="13.5" fill="var(--madeira)"/><circle cy="12" r="11.3" fill="var(--madeira-2)"/><g fill="none" stroke="var(--tampo)" stroke-width="1"><circle cy="12" r="9.6"/><circle cy="7.4" r="4.7"/><circle cx="4" cy="9.7" r="4.7"/><circle cx="4" cy="14.3" r="4.7"/><circle cy="16.6" r="4.7"/><circle cx="-4" cy="14.3" r="4.7"/><circle cx="-4" cy="9.7" r="4.7"/></g><path d="M-19 41.5H19V46H-19ZM-19 43.7c-4 0-6-1.5-6-4M19 43.7c4 0 6-1.5 6-4" fill="var(--madeira-2)" stroke="var(--madeira-2)" stroke-width="1.6" stroke-linecap="round"/><path d="M-4.5-92-11 42M-2.2-92-5.5 42M0-92V42M2.2-92 5.5 42M4.5-92 11 42" stroke="var(--fio)" stroke-width=".8"/><path d="M-8-41c-12 1-19 9-30 5 5 6 3 9-1 13 13 2 24-3 31-13Z" fill="var(--laco)"/><path d="M-8-41c-8 5-13 14-12 26 3-4 7-4 11-2-2-8 0-14 4-20Z" fill="var(--laco-2)"/><rect x="-9" y="-44" width="18" height="8" rx="2.5" fill="var(--laco)"/><path d="M-3-44v8M3-44v8" stroke="var(--laco-2)" stroke-width="1"/></g></symbol>
+<symbol id="o-selo" viewBox="0 0 100 100"><path d="M50 4c7 0 10 5 16 7s13 0 18 5c5 6 2 12 5 18 3 7 9 10 8 17 0 8-6 10-9 17-2 7 0 13-6 18-5 5-11 3-17 6-6 2-9 8-17 7-7 0-10-6-16-8-7-3-13 0-18-6-5-5-2-12-5-18-3-6-8-9-7-16 0-8 6-11 8-17 3-7 0-13 6-18 5-5 12-3 18-6 6-2 9-6 16-6Z" fill="#8E2F28"/><path d="M49 6c7 0 10 5 16 7s12 0 17 5 2 11 5 17c2 6 8 9 7 16 0 7-6 9-8 16-3 6 0 12-6 17-5 5-11 2-17 5-5 2-8 7-15 7-7-1-9-6-15-8-7-3-13 0-17-6-5-5-2-11-5-17-2-6-7-8-7-15 0-8 6-10 8-16 3-7 0-13 6-17 5-5 11-3 17-5 6-3 8-6 14-6Z" fill="#B5443C"/><circle cx="49.5" cy="50" r="29" fill="#8E2F28"/><circle cx="50.5" cy="51.5" r="28" fill="#A83C34"/><path d="M50.5 29 66 71h-7.5l-3.3-9.6H44.8L41.5 71h-6.7L50 29ZM50 43.5l-3.6 12.3h7.5Z" fill="#7C2620"/><path d="M49.3 27.8 65 70h-7.6l-3.3-9.6H43.9L40.5 70h-6.7L49 27.8ZM49 42.5l-3.6 12.3h7.5Z" fill="#E8A79B"/><path d="M19 27c4-7 10-11 17-13M14 41c0-3 1-6 2-8" fill="none" stroke="#E8A79B" stroke-width="3" stroke-linecap="round" opacity=".7"/></symbol>
+<symbol id="i-pena" viewBox="0 0 24 24"><path d="M20.7 3.2C14.4 3.2 9 6.5 7.1 12.2c-.5 1.5-.7 2.9-.6 4.3 1.4.2 2.9.1 4.4-.4C16.5 14.2 20.3 9.3 20.7 3.2Z"/><path d="M3.3 20.9C5.5 15.9 9.3 11.5 14.6 8M10 16.3l-.8-3.5M13.7 14.4l-1-4M17 11.3l-.7-3.5"/></symbol>
+<symbol id="i-tinteiro" viewBox="0 0 24 24"><path d="M5.6 13.5h11.3l1.9 5.4a1.7 1.7 0 0 1-1.6 2.3H5.3a1.7 1.7 0 0 1-1.6-2.3ZM8 13.5v-2.7h6.5v2.7M7 10.8h8.5M5 17.4h12.6"/><path d="M11.6 10.6C12.3 6.3 15.5 3.2 20.5 2.6c-.2 4.3-2.5 6.9-6.3 7.7M12.9 9.2C14 7.3 15.4 6.1 17.2 5.1"/></symbol>
+<symbol id="i-alaude" viewBox="0 0 24 24"><g transform="rotate(38 12 12)"><path d="M10.9 9.3C10.6 11.3 6.8 12 6.8 16.5c0 3.3 2.3 5.7 5.2 5.7s5.2-2.4 5.2-5.7c0-4.5-3.8-5.2-4.1-7.2V2.9h-2.2Z"/><circle cx="12" cy="15.3" r="1.7"/><path d="M12 9v3.3M10 19.5h4M10.9 2.9 8.6.8M13.1 2.9l-.6-2.3-3.9.2M10 2.1l-1 1.1M11.6.7l-.6-1.1"/></g></symbol>
+<symbol id="i-selo" viewBox="0 0 24 24"><path d="M12 2.2c1.5 0 2.1 1 3.4 1.3 1.4.3 2.7 0 3.6 1.1.9 1.2.5 2.4 1 3.6.6 1.3 1.8 2 1.7 3.6 0 1.6-1.3 2.1-1.8 3.4-.5 1.4 0 2.7-1.2 3.7-1.1.9-2.3.6-3.5 1.2-1.2.500-1.9 1.7-3.4 1.6-1.5 0-2.1-1.2-3.3-1.7-1.3-.4-2.6 0-3.6-1.1-1-1.1-.6-2.4-1.2-3.7-.500-1.2-1.6-1.9-1.5-3.4 0-1.5 1.2-2.2 1.7-3.4.5-1.3.1-2.6 1.2-3.6 1.1-.9 2.4-.7 3.7-1.2 1.1-.5 1.7-1.4 3.2-1.4Z"/><circle cx="12" cy="12" r="5.9"/><path d="m9.3 14.9 2.7-6.3 2.7 6.3M10.2 12.9h3.6"/></symbol>
+<symbol id="i-aberto" viewBox="0 0 24 24"><path d="M5.5 11h13v7.8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2ZM8 11V7.2a4 4 0 0 1 7.7-1.5M12 14.6v2.6"/></symbol>
+<symbol id="i-fechado" viewBox="0 0 24 24"><path d="M5.5 11h13v7.8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2Z" fill="currentColor"/><path d="M8 11V7.2a4 4 0 0 1 8 0V11"/></symbol>
+<symbol id="i-exportar" viewBox="0 0 24 24"><path d="M12 3.2v11.3M8 10.8l4 4 4-4M4 16.5v2.3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.3"/></symbol>
+<symbol id="i-importar" viewBox="0 0 24 24"><path d="M12 14.8V3.5M8 7.2l4-4 4 4M4 16.5v2.3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.3"/></symbol>
+<symbol id="i-limpar" viewBox="0 0 24 24"><path d="m14.8 3.7 5.5 5.5a1.6 1.6 0 0 1 0 2.3l-8.3 8.3H8.2l-4.5-4.5a1.6 1.6 0 0 1 0-2.3l8.8-9.3a1.6 1.6 0 0 1 2.3 0ZM8.3 8.3l7.6 7.6M7 20h13.5"/></symbol>
+<symbol id="i-apagar" viewBox="0 0 24 24"><path d="M4 6.5h16M9 6.5V4.2h6v2.3M6 6.5l.9 13a1.5 1.5 0 0 0 1.5 1.4h7.2a1.5 1.5 0 0 0 1.5-1.4l.9-13M10 10.5l.3 6.5M14 10.5l-.3 6.5"/></symbol>
+<symbol id="i-desfazer" viewBox="0 0 24 24"><path d="M8.3 4.5 3.8 9l4.5 4.5M4.2 9H14a6 6 0 0 1 0 12h-3.5"/></symbol>
+<symbol id="i-avancar" viewBox="0 0 24 24"><path d="M6.5 3h11M6.5 21h11M7.5 3c0 5 3.3 6 4.5 9-1.2 3-4.5 4-4.5 9M16.5 3c0 5-3.3 6-4.5 9 1.2 3 4.5 4 4.5 9"/><path d="M9.6 6.5h4.8c-.6 1.5-1.7 2.4-2.4 3.6-.7-1.2-1.8-2.1-2.4-3.6ZM9.1 20.3c.4-2.4 1.9-2.7 2.9-4 1 1.3 2.5 1.6 2.9 4Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-marcador" viewBox="0 0 24 24"><path d="M4 5h16v5.5H4ZM4 13.5h11v5.5H4l2.2-2.7Z"/></symbol>
+<symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-fechar" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-voltar" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+<symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 5.3 5.3"/></symbol>
+<symbol id="i-certo" viewBox="0 0 24 24"><path d="m4.5 12.8 4.8 4.9L19.8 6.5"/></symbol>
+<symbol id="i-vela" viewBox="0 0 24 24"><path d="M9 11.5h6V21H9ZM6 21h12M12 11.5V9.3M12 2.5c1.9 2.3 2.7 3.6 2.7 4.8a2.7 2.7 0 0 1-5.4 0c0-1.2.8-2.5 2.7-4.8ZM9 14.5c1 .9 1.9.9 2.7 0"/></symbol>
+<symbol id="i-lua" viewBox="0 0 24 24"><path d="M19.5 14.7A8.3 8.3 0 1 1 10.2 4a6.7 6.7 0 0 0 9.3 10.7Z"/></symbol>
+<symbol id="h-0" viewBox="0 0 32 32"><path d="M21.5 20.2A9.6 9.6 0 1 1 13.3 6a7.9 7.9 0 0 0 8.2 14.2Z" fill="currentColor" fill-opacity=".22"/><path d="m22.5 5.5.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8ZM26.5 13.7l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5Z" fill="currentColor" stroke-width=".8"/></symbol>
+<symbol id="h-1" viewBox="0 0 32 32"><path d="M9.5 21a6.5 6.5 0 0 1 13 0Z" fill="currentColor" fill-opacity=".22"/><path d="M3 21h26M7 25h18M12 28.5h8M16 10.5V6M8.6 13.6 5.4 10.4M23.4 13.6l3.2-3.2M6 18H2.8M29.2 18H26"/></symbol>
+<symbol id="h-2" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6" fill="currentColor" fill-opacity=".22"/><path d="M16 6.5V2.8M16 29.2v-3.7M6.5 16H2.8M29.2 16h-3.7M9.3 9.3 6.7 6.7M25.3 25.3l-2.6-2.6M9.3 22.7l-2.6 2.6M25.3 6.7l-2.6 2.6"/></symbol>
+<symbol id="h-3" viewBox="0 0 32 32"><circle cx="17.5" cy="13" r="8" fill="currentColor" fill-opacity=".22"/><path d="M14.5 9.5a1.5 1.5 0 1 0 .1 0M20.5 14.5a1 1 0 1 0 .1 0"/><path d="M4 24.5h16.5a3 3 0 0 0 .2-6 4.5 4.5 0 0 0-8.5-1.3 3.7 3.7 0 0 0-5.2 3.4A2 2 0 0 0 4 24.5ZM15 28.5h13" fill="var(--cartao)"/></symbol>
+</svg>
+
+<script src="dados.js"></script>
+<script src="regras.js"></script>
+<script src="app.js"></script>
+<script>
+  // o app.js tira esta classe assim que começa; se ela ainda está aqui, ele não abriu
+  document.documentElement.classList.replace("abrindo", "sem-codigo");
+</script>
+</body>
+</html>
