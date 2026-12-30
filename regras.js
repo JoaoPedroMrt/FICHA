@@ -1,9 +1,9 @@
 /*
   REGRAS DO ASCENSUM
 
-  Contas da ficha e do relógio. Nada aqui mexe na página: as funções recebem a
-  ficha e devolvem números. Os valores usados (5 por Defesa, 20 de espaço, perda
-  de fome...) vêm de dados.js, em "regras".
+  Contas da ficha, dos dados e do relógio. Nada aqui mexe na página: as funções
+  recebem a ficha e devolvem números. Os valores usados (5 por Defesa, 20 de
+  espaço, perda de fome...) vêm de dados.js, em "regras".
 */
 const Regras = (() => {
   "use strict";
@@ -96,9 +96,10 @@ const Regras = (() => {
     const regras = {
       ...bruto.regras,
       barras: Object.fromEntries(
-        Object.entries(bruto.regras.barras).map(([id, b]) => [id, { raca: b.raca, soma: emVezes(b.soma, `regras de ${id}`) }]),
+        Object.entries(bruto.regras.barras).map(([id, b]) => [id, { raca: b.raca, soma: emVezes(b.soma, `regras de ${id}`), minimo: inteiro(b.minimo) }]),
       ),
       inventario: { base: bruto.regras.inventario.base, soma: emVezes(bruto.regras.inventario.soma, "regras do inventário") },
+      potencial: Number(bruto.regras.potencial) || 5,
     };
 
     C = {
@@ -191,7 +192,7 @@ const Regras = (() => {
   }
 
   // ------------------------------------------------------------ bônus e totais
-  // Raça, semi-raça, classe e profissão escolhidas (só as que existem no catálogo).
+  // Raça, semirraça, classe e profissão escolhidas (só as que existem no catálogo).
   const origens = (f) =>
     [C.raca(f.raca), C.semirraca(f.raca, f.semirraca), C.classe(f.classe), C.profissao(f.profissao)].filter(Boolean);
 
@@ -213,19 +214,20 @@ const Regras = (() => {
   const total = (f, id, b = bonus(f)) => (f.pontos[id] || 0) + somar(b[id] || [], (x) => x.valor);
 
   // Máximo de cada barra e a conta que levou a ele. max null = a barra não existe.
+  // "minimo" só vem quando foi ele que valeu, porque a conta deu menos.
   function maximos(f) {
     const raca = C.raca(f.raca);
     const b = bonus(f);
     const r = {};
     for (const { id } of BARRAS) {
       if (id === "felicidade") {
-        r[id] = { max: C.regras.felicidade, partes: [], ajuste: 0 };
+        r[id] = { max: C.regras.felicidade, partes: [], ajuste: 0, minimo: null };
         continue;
       }
       const regra = C.regras.barras[id];
       const base = raca?.status[regra.raca] ?? null;
       if (base === null) {
-        r[id] = { max: null, partes: [], ajuste: 0 };
+        r[id] = { max: null, partes: [], ajuste: 0, minimo: null };
         continue;
       }
       const partes = [{ nome: raca.nome, valor: base }];
@@ -234,7 +236,8 @@ const Regras = (() => {
         partes.push({ nome, valor: t * vezes, conta: `${t} × ${vezes}` });
       }
       const ajuste = f.ajuste[id] || 0;
-      r[id] = { max: Math.max(0, somar(partes, (p) => p.valor) + ajuste), partes, ajuste };
+      const conta = somar(partes, (p) => p.valor) + ajuste;
+      r[id] = { max: Math.max(regra.minimo, conta), partes, ajuste, minimo: conta < regra.minimo ? regra.minimo : null };
     }
     return r;
   }
@@ -342,6 +345,47 @@ const Regras = (() => {
   // ------------------------------------------------------------ moedas
   const emCobre = (f) => somar(C.moedas, (m) => (f.moedas[m.id] || 0) * m.cobre);
 
+  // ------------------------------------------------------------ dados
+  const UM_POR_UM = 1_000_000; // acima disso, sorteia direto quantos dados caíram em cada face
+
+  // Face de cada dado. De 252 a 255 sorteia de novo: 252 é múltiplo de 6, então
+  // todas as faces têm a mesma chance.
+  function girarUmPorUm(quantos) {
+    const dados = new Uint8Array(quantos);
+    const lote = new Uint8Array(Math.min(65536, quantos + 64)); // 65536 é o máximo que o navegador sorteia por vez
+    for (let n = 0; n < quantos;) {
+      crypto.getRandomValues(lote);
+      for (const b of lote) if (b < 252 && n < quantos) dados[n++] = (b % 6) + 1;
+    }
+    return dados;
+  }
+
+  // Quantidade enorme: tira do que resta a parte de cada face, com a variação que
+  // o acaso daria (curva normal). Leva o mesmo tempo para um milhão ou um trilhão.
+  function girarEmBloco(quantos) {
+    const acaso = () => (crypto.getRandomValues(new Uint32Array(1))[0] + 0.5) / 2 ** 32;
+    const normal = () => Math.sqrt(-2 * Math.log(acaso())) * Math.cos(2 * Math.PI * acaso());
+    const porFace = [];
+    let restam = quantos;
+    for (let faces = 6; faces > 1; faces--) {
+      const media = restam / faces;
+      const caiu = Math.round(media + normal() * Math.sqrt(media * (1 - 1 / faces)));
+      porFace.push(Math.max(0, Math.min(restam, caiu)));
+      restam -= porFace.at(-1);
+    }
+    return [...porFace, restam];
+  }
+
+  // Teste do sistema: gira D6, soma tudo e divide para achar o Potencial.
+  // porFace[0] é quantos caíram em 1. dados é a face de cada um, na ordem (null em bloco).
+  function girarDados(quantos) {
+    const dados = quantos <= UM_POR_UM ? girarUmPorUm(quantos) : null;
+    const porFace = dados ? [0, 0, 0, 0, 0, 0] : girarEmBloco(quantos);
+    dados?.forEach((d) => porFace[d - 1]++);
+    const total = porFace.reduce((s, n, i) => s + n * (i + 1), 0);
+    return { quantos, dados, porFace, total, potencial: total / C.regras.potencial };
+  }
+
   // ------------------------------------------------------------ relógio
   const novoRelogio = () => ({ turno: 1, horario: 0 });
 
@@ -394,7 +438,7 @@ const Regras = (() => {
     carregar, novaFicha, normalizar,
     origens, bonus, total, maximos, atual, definirAtual,
     habilidades, editarHabilidade, edicoesPerdidas, trocar,
-    inventario, itensBaseFaltando, pegarItensBase, largarItem, emCobre,
+    inventario, itensBaseFaltando, pegarItensBase, largarItem, emCobre, girarDados,
     novoRelogio, avancarTurno, acertarRelogio, desfazerTurno,
   };
 })();

@@ -2,7 +2,7 @@
   FICHAS DO ASCENSUM
 
   dados.js    textos e números do RPG
-  regras.js   contas da ficha e do relógio
+  regras.js   contas da ficha, dos dados e do relógio
   app.js      este arquivo: desenha a página, guarda no navegador, abre as janelas
 */
 (() => {
@@ -83,7 +83,7 @@
   }
 
   function semDados(titulo, texto) {
-    for (const e of $$(".so-com-ficha, .rosto, .acoes")) e.hidden = true;
+    for (const e of $$(".so-com-ficha, .rosto, .acoes, .abre-dados")) e.hidden = true;
     for (const b of $$("button")) b.disabled = true;
     const r = $("#recado");
     r.replaceChildren(el("b", {}, titulo), el("p", {}, texto), el("p", {}, "As fichas salvas continuam guardadas neste navegador."));
@@ -204,7 +204,8 @@
         campo.value = mostrar();
       },
     });
-    campo.atualizar = () => { if (document.activeElement !== campo) campo.value = mostrar(); };
+    campo.mostrar = () => { campo.value = mostrar(); };
+    campo.atualizar = () => { if (document.activeElement !== campo) campo.mostrar(); };
     return campo;
   }
 
@@ -227,11 +228,11 @@
   // [−] [valor] [+]: os botões mudam o próprio valor de 1 em 1.
   function passo({ rotulo, ler: valor, gravar, min = -Infinity, classe = "" }) {
     const campo = campoNumero({ rotulo, ler: valor, gravar, min });
-    const mexer = (d) => () => gravar(Math.max(min, valor() + d));
+    const mexer = (d) => () => { gravar(Math.max(min, valor() + d)); campo.mostrar(); };
     const no = el("div", { className: `passo ${classe}` },
       botaoPasso("i-menos", `Diminuir ${rotulo}`, mexer(-1)), campo, botaoPasso("i-mais", `Aumentar ${rotulo}`, mexer(1)));
     campo.atualizar();
-    return { no, atualizar: campo.atualizar };
+    return { no, campo, atualizar: campo.atualizar };
   }
 
   // [−] [quantia] [+]: soma ou tira a quantia escrita no meio. Depois de usada, volta para 1.
@@ -320,7 +321,7 @@
     mostrar("#ver-profissao", C.profissao(f.profissao), f.profissao, "Escolher profissão");
     const semNenhuma = raca && !raca.semirracas.length;
     mostrar("#ver-semirraca", C.semirraca(f.raca, f.semirraca), f.semirraca,
-      !raca ? "Escolha a raça antes" : semNenhuma ? "Esta raça não tem" : "Escolher semi-raça", !raca || semNenhuma);
+      !raca ? "Escolha a raça antes" : semNenhuma ? "Esta raça não tem" : "Escolher semirraça", !raca || semNenhuma);
   }
 
   // ============================================================ II. STATUS
@@ -350,14 +351,15 @@
         gravar: (n) => mudar((f) => { if (n) f.ajuste[id] = n; else delete f.ajuste[id]; }),
       });
       const partes = el("div", { style: "display:contents" });
+      const somaNome = el("dt", { className: "soma" });
       const soma = el("dd", { className: "soma" });
-      if (temConta) conta.append(partes, el("dt", {}, "Ajuste à mão"), el("dd", {}, ajuste.no), el("dt", { className: "soma" }, "Máximo"), soma);
+      if (temConta) conta.append(partes, el("dt", {}, "Ajuste à mão"), el("dd", {}, ajuste.no), somaNome, soma);
       const linha = el("div", { className: "barra", "data-barra": id },
         el("div", { className: "barra-topo" }, el("span", { className: "barra-nome" }, nome), valor),
         trilho,
         el("div", { className: "barra-mexer" }, verConta || el("span", { className: "nota" }, `Sempre ${C.regras.felicidade}`), quantia({ rotulo: nome, aplicar: mexer })),
         conta);
-      barras[id] = { linha, valor, atual, max, cheio, trilho, conta, partes, soma, ajuste, numeros: [atual, el("span", {}, "de"), max] };
+      barras[id] = { linha, valor, atual, max, cheio, trilho, conta, partes, somaNome, soma, ajuste, numeros: [atual, el("span", {}, "de"), max] };
       return linha;
     }));
   }
@@ -366,7 +368,7 @@
     const maximos = Regras.maximos(f);
     const temRaca = !!C.raca(f.raca);
     for (const { id } of Regras.BARRAS) {
-      const b = barras[id], { max, partes } = maximos[id], existe = max !== null;
+      const b = barras[id], { max, partes, minimo } = maximos[id], existe = max !== null;
       b.linha.classList.toggle("sem", !existe);
       b.trilho.hidden = !existe;
       b.linha.querySelector(".barra-mexer").hidden = !existe;
@@ -386,6 +388,7 @@
         el("dd", {}, p.conta ? sinal(p.valor) : numero(p.valor)),
       ]));
       b.ajuste.atualizar();
+      b.somaNome.textContent = minimo === null ? "Máximo" : `Máximo (nunca menos de ${numero(minimo)})`;
       b.soma.textContent = numero(max);
     }
     const falas = { fome: "precisa comer", sede: "precisa beber" };
@@ -547,7 +550,7 @@
   function desenharHabilidades(f) {
     const todas = Regras.habilidades(f);
     const grupos = [
-      ["raca", "Raça e semi-raça", "Escolha a raça para receber as habilidades dela.", "Escolher raça", () => abrirRaca()],
+      ["raca", "Raça e semirraça", "Escolha a raça para receber as habilidades dela.", "Escolher raça", () => abrirRaca()],
       ["classe", "Classe", "Escolha a classe para receber a habilidade dela.", "Escolher classe", abrirClasse],
       ["profissao", "Profissão", "Escolha a profissão para receber a habilidade dela.", "Escolher profissão", abrirProfissao],
       ["geral", "Gerais", "Nenhuma aprendida ainda.", "Aprender habilidade", abrirGerais],
@@ -672,7 +675,7 @@
         g.nome && el("p", { className: "indice-grupo" }, g.nome),
         ...g.itens.map((e) => el("button", {
           type: "button", className: `verbete ${cfg.marcado(e) ? "marcado" : ""}`, "data-foco": e.id, "aria-current": e === atual ? "true" : null, onclick: () => mostrar(e),
-        }, el("b", {}, e.nome), cfg.resumo(e) && el("small", {}, cfg.resumo(e)), semis(e) && el("small", {}, `Semi-raça: ${semis(e)}`), cfg.marcado(e) && desenho("i-certo"))),
+        }, el("b", {}, e.nome), cfg.resumo(e) && el("small", {}, cfg.resumo(e)), semis(e) && el("small", {}, `Semirraça: ${semis(e)}`), cfg.marcado(e) && desenho("i-certo"))),
       ]).filter(Boolean) : [el("p", { className: "nada" }, `Nada encontrado para “${campoBusca.value.trim()}”.`)]);
     }
 
@@ -761,7 +764,7 @@
     avisar(aviso);
   }
 
-  // ---------- raça e semi-raça
+  // ---------- raça e semirraça
   function abrirRaca(direto) {
     const f = aberta();
     let semi = f.semirraca;
@@ -787,8 +790,8 @@
           secao("Bônus", etiquetas(r)),
           r.habilidades.length > 0 && secao("Habilidades", r.habilidades.map(blocoHabilidade)),
           el("section", { id: "semirracas" }, r.semirracas.length
-            ? [secao("Semi-raças"), el("p", { className: "nota" }, "Escolha só uma. O bônus dela soma com o da raça."), [...r.semirracas, null].map(opcao)]
-            : [secao("Semi-raças"), el("p", { className: "nota" }, "Esta raça não tem semi-raças.")]),
+            ? [secao("Semirraças"), el("p", { className: "nota" }, "Escolha só uma. O bônus dela soma com o da raça."), [...r.semirracas, null].map(opcao)]
+            : [secao("Semirraças"), el("p", { className: "nota" }, "Esta raça não tem semirraças.")]),
         ];
       },
       pe: (r, api) => {
@@ -797,7 +800,7 @@
         const nome = s ? `${r.nome}, ${s.nome}` : r.nome;
         return [
           f.raca && botao("Tirar raça", { className: "discreto", onclick: () => trocar({ raca: null, semirraca: null }, "A ficha ficou sem raça.") }),
-          botao(igual ? `Manter ${nome}` : s || !r.semirracas.length ? `Escolher ${nome}` : `Escolher ${nome} sem semi-raça`, {
+          botao(igual ? `Manter ${nome}` : s || !r.semirracas.length ? `Escolher ${nome}` : `Escolher ${nome} sem semirraça`, {
             className: "principal", "data-foco": "escolher",
             onclick: () => (igual ? api.fechar() : trocar({ raca: r.id, semirraca: semi }, r.escolha
               ? `${nome} na ficha. Falta escolher os bônus em Atributos e perícias.`
@@ -915,6 +918,70 @@
     const marcado = (nome) => Number($(`#pergunta input[name="${nome}"]:checked`).value);
     Regras.acertarRelogio(mundo, marcado("turno"), marcado("horario"));
     depoisDoTempo();
+  }
+
+  // ============================================================ GIRAR DADOS
+  // Fica fora das fichas: funciona até sem nenhuma aberta, e nada daqui é guardado.
+  const UM_A_UM = 40; // até esta quantidade aparece cada dado; acima, quantos caíram em cada face
+  const comMouse = matchMedia("(pointer: fine)"), semMovimento = matchMedia("(prefers-reduced-motion: reduce)");
+  const encolher = (e, texto) => e.style.setProperty("--letras", texto.length); // número comprido diminui para caber
+  let quantosDados = 1;
+  let rolando = 0;
+
+  const quantidade = passo({
+    rotulo: "quantidade de D6", min: 1,
+    ler: () => quantosDados,
+    gravar: (n) => { quantosDados = n; encolher(quantidade.campo, numero(n)); quantidade.atualizar(); },
+  });
+  quantidade.campo.id = "dados-campo";
+
+  function mostrarDados(abre) {
+    $("#dados").hidden = !abre;
+    $("#abre-dados").hidden = abre;
+    if (!abre) return $("#abre-dados").focus();
+    // no celular o foco vai para o botão: no campo, o teclado abriria por cima
+    (comMouse.matches ? quantidade.campo : $("#dados-girar .principal")).focus();
+  }
+
+  function girar() {
+    const r = Regras.girarDados(quantosDados);
+    const cadaUm = r.quantos <= UM_A_UM;
+    const caixa = $("#dados-faces");
+    const maiorNumero = Math.max(...r.porFace.map((n) => numero(n).length));
+    const virar = (dado, n) => dado.firstChild.setAttribute("href", `#d-${n}`);
+    const dados = cadaUm ? Array.from(r.dados, (n) => {
+      const dado = desenho(`d-${n}`, "face");
+      dado.style.setProperty("--tombo", `${Math.round(Math.random() * 14 - 7)}deg`);
+      return dado;
+    }) : [];
+    const escrever = (id, n) => {
+      $(id).textContent = numero(n);
+      encolher($(id), numero(n));
+    };
+    const parar = () => {
+      clearInterval(rolando);
+      $("#dados").classList.remove("rolando");
+      dados.forEach((dado, i) => virar(dado, r.dados[i]));
+      escrever("#dados-total", r.total);
+      escrever("#dados-potencial", r.potencial);
+      $("#dados-quantos").textContent = plural(r.quantos, "dado", "dados");
+      $("#dados-divisor").textContent = `total ÷ ${numero(C.regras.potencial)}`;
+      $("#dados-fala").textContent = `${cadaUm ? `Dados: ${r.dados.join(", ")}. ` : ""}Total ${numero(r.total)}. Potencial ${numero(r.potencial)}.`;
+    };
+
+    clearInterval(rolando);
+    $("#dados-fala").textContent = "";
+    caixa.classList.toggle("contagem", !cadaUm);
+    caixa.style.cssText = `--letras: ${maiorNumero}; --lado: ${r.quantos <= 6 ? 44 : r.quantos <= 15 ? 34 : 27}px`;
+    caixa.replaceChildren(...(cadaUm ? dados : r.porFace.map((n, i) => el("span", {}, desenho(`d-${i + 1}`, "face"), el("b", {}, numero(n))))));
+    caixa.hidden = $("#dados-soma").hidden = false;
+    if (semMovimento.matches) return parar();
+    $("#dados").classList.add("rolando");
+    const fim = performance.now() + 450;
+    rolando = setInterval(() => {
+      if (performance.now() >= fim) parar();
+      else dados.forEach((dado) => virar(dado, 1 + Math.floor(Math.random() * 6))); // só o movimento: o resultado já saiu
+    }, 75);
   }
 
   // ============================================================ FICHAS SALVAS
@@ -1145,6 +1212,7 @@
   montarMoedas();
   $("#inv-extra").append(espacoExtra.no);
   $("#poder-nivel").append(nivelPoder.no);
+  $("#dados-girar label").after(quantidade.no);
 
   const aoTocar = {
     avancar, desfazer, hora: acertarHora,
@@ -1155,10 +1223,23 @@
     tema: () => { mundo.tema = mundo.tema === "escuro" ? "claro" : "escuro"; aplicarTema(); guardar(); },
     "ver-raca": () => abrirRaca(), "ver-semirraca": () => abrirRaca("#semirracas"), "ver-classe": abrirClasse, "ver-profissao": abrirProfissao,
     "novo-item": novoItem, "itens-base": pegarItensBase,
+    "abre-dados": () => mostrarDados(true), "fecha-dados": () => mostrarDados(false),
   };
   for (const [id, fazer] of Object.entries(aoTocar)) $(`#${id}`).addEventListener("click", () => fazer());
   $("#arquivo").addEventListener("change", async (e) => { const arquivos = [...e.target.files]; e.target.value = ""; await importar(arquivos); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") mostrarLista(false); });
+  $("#dados-girar").addEventListener("submit", (e) => {
+    e.preventDefault();
+    girar();
+    quantidade.campo.mostrar();
+    if (document.activeElement !== quantidade.campo) return;
+    if (comMouse.matches) quantidade.campo.select();
+    else quantidade.campo.blur(); // fecha o teclado do celular, que cobriria o resultado
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || $("dialog[open]")) return;
+    if ($("#fichas").classList.contains("aberta")) mostrarLista(false);
+    else if (!$("#dados").hidden) mostrarDados(false);
+  });
 
   // Grava antes de a página fechar ou ir para segundo plano no celular.
   addEventListener("pagehide", guardarAgora);

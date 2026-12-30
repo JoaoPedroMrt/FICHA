@@ -18,7 +18,7 @@
 
   Campos que só alguns têm
   - escolha    (raça) quantos +1 o jogador coloca onde quiser: { atributos: 2, pericias: 2 }
-  - raridade   (semi-raça) palavra que aparece ao lado do nome: "rara", "lendária"
+  - raridade   (semirraça) palavra que aparece ao lado do nome: "rara", "lendária"
   - areas      (profissão) texto da parte Bônus gerais da ficha
   - qtd        (item) quantidade que entra no inventário; sem ele, entra 1
   - espaco     (item) espaço extra que o item dá, como o das mochilas
@@ -26,8 +26,9 @@
 window.ASCENSUM = {
   regras: {
     // Máximo de cada barra = valor da raça + (atributo ou perícia × número)
+    // "minimo": o máximo não fica abaixo dele. Sem isso, a Fada começaria com 0 de HP.
     barras: {
-      hp: { raca: "vida", soma: { "Defesa": 5, "Fortitude": 3 } },
+      hp: { raca: "vida", soma: { "Defesa": 5, "Fortitude": 3 }, minimo: 1 },
       energia: { raca: "energia", soma: { "Stamina": 5, "Atletismo": 3 } },
       mana: { raca: "mana", soma: { "Magia": 5, "Arcanismo": 3 } },
       fome: { raca: "fome", soma: {} },
@@ -37,6 +38,9 @@ window.ASCENSUM = {
 
     // Espaço do inventário = base + (atributo ou perícia × número)
     inventario: { base: 20, soma: { "Força": 1, "Sobrevivência": 1 } },
+
+    // Testes: soma dos D6 girados. O Potencial é essa soma dividida por este número.
+    potencial: 5,
 
     // Relógio. Na virada do último turno as duas perdas somam: 1 + 3 = 4.
     turnosPorHorario: 6,
@@ -102,12 +106,12 @@ window.ASCENSUM = {
         {
           id: "ignariano",
           nome: "Ignariano",
-          descricao: `Humanos de pele negra e resistente; vivem juntos das raças do fogo.`,
+          descricao: `Humanos de pele negra e resistente; vivem junto das raças do fogo.`,
           bonus: { "Força": 1, "Luta": 1 },
           habilidades: [
             {
               nome: "Trabalho Árduo",
-              texto: `Consome HP em troca de Energia: ex: 5 HP > 10 energia.`,
+              texto: `Consome HP em troca de energia; ex.: 5 HP > 10 energia.`,
             },
           ],
         },
@@ -143,7 +147,7 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Filho das nuvens",
-              texto: `+5 em testes que envolvam vôo, altas altitudes, planar ou ventos e animais voadores.`,
+              texto: `+5 em testes que envolvam voo, altas altitudes, planar ou ventos e animais voadores.`,
             },
           ],
         },
@@ -153,7 +157,7 @@ window.ASCENSUM = {
       id: "demonio",
       nome: "Demônio",
       grupo: "Gerais",
-      descricao: `Filhos do Vazio, seres feitos no Abismo e alimentados pelo sofrimento e carne humana.`,
+      descricao: `Filhos do Vazio, seres feitos no Abismo e alimentados pelo sofrimento e pela carne humana.`,
       cultura: `Cultuam o Vazio Primordial e acreditam que tudo que existe precisa de um fim.`,
       status: { vida: 25, energia: 20, fome: 50, sede: null, mana: 15 },
       bonus: {},
@@ -165,7 +169,7 @@ window.ASCENSUM = {
         },
         {
           nome: "Maculado",
-          texto: `Não pode ser afetado por poderes que atinjam a mente ou a alma; sofrem o dobro de dano de luz ou divino.`,
+          texto: `Não pode ser afetado por poderes que atinjam a mente ou a alma; sofre o dobro de dano de luz ou divino.`,
         },
       ],
       semirracas: [
@@ -202,8 +206,8 @@ window.ASCENSUM = {
           bonus: {},
           habilidades: [
             {
-              nome: "Mal caminho",
-              texto: `Pode entrar na mente das pessoas e induzir elas ao pecado; não funciona em pessoas com proteção sagrada.`,
+              nome: "Mau caminho",
+              texto: `Pode entrar na mente das pessoas e induzi-las ao pecado; não funciona em pessoas com proteção sagrada.`,
             },
           ],
         },
@@ -215,7 +219,7 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Domínio Apocalíptico",
-              texto: `Cria uma área ao redor do usuário que faz todos dentro se tornarem agressivos e impulsivos, atacando aliados e inocentes.`,
+              texto: `Cria uma área ao redor do usuário que faz todos dentro dela se tornarem agressivos e impulsivos, atacando aliados e inocentes.`,
             },
           ],
         },
@@ -237,7 +241,7 @@ window.ASCENSUM = {
       id: "orc",
       nome: "Orc",
       grupo: "Fogo",
-      descricao: `Humanóides enormes com grandes músculos e grandes presas.`,
+      descricao: `Humanoides enormes com grandes músculos e grandes presas.`,
       cultura: `Cultuam Hart, o Deus da guerra e da batalha, e acreditam que lutar é a melhor forma de viver.`,
       status: { vida: 25, energia: 25, fome: 35, sede: 15, mana: 5 },
       bonus: { "Força": 2, "Defesa": 1, "Stamina": 1, "Inteligência": -1, "Luta": 2, "Sobrevivência": 1 },
@@ -252,7 +256,7 @@ window.ASCENSUM = {
           nome: "Modo de combate",
           texto: `
             Entra em fúria, ficando totalmente impulsivo e irracional.
-            Efeito: +5 força, velocidade e defesa; inteligência e carisma cai pra 0.
+            Efeito: +5 força, velocidade e defesa; inteligência e carisma caem para 0.
             Consequência: não pode usar nada que não envolva atacar.`,
         },
       ],
@@ -276,7 +280,7 @@ window.ASCENSUM = {
           bonus: { "Defesa": 1 },
           habilidades: [
             {
-              nome: "Imune a natureza",
+              nome: "Imune à natureza",
               texto: `Não sofre efeitos negativos, seja fome, sede, frio, veneno, paralisia, nada.`,
             },
           ],
@@ -312,12 +316,12 @@ window.ASCENSUM = {
       nome: "Draconato",
       grupo: "Fogo",
       descricao: `Humanos metade dragão de força alta e ego mais alto ainda.`,
-      cultura: `Cultuam Fafnir, O Deus da conquista; acreditam que a glória e a vitória é tudo que alguém precisa na vida.`,
+      cultura: `Cultuam Fafnir, o Deus da conquista; acreditam que a glória e a vitória são tudo de que alguém precisa na vida.`,
       status: { vida: 25, energia: 20, fome: 30, sede: 15, mana: 15 },
       bonus: { "Força": 2, "Defesa": 1, "Intimidação": 2, "Luta": 1 },
       habilidades: [
         {
-          nome: "Olhar Draconico",
+          nome: "Olhar Dracônico",
           texto: `Criaturas relativamente mais fracas não podem se mexer quando são encaradas pelo usuário.`,
         },
         {
@@ -330,11 +334,11 @@ window.ASCENSUM = {
           id: "dragao-negro",
           nome: "Dragão Negro",
           raridade: "lendária",
-          descricao: `Draconatos de Escamas cinzas e pretas; cospem e tem imunidade a chamas negras.`,
+          descricao: `Draconatos de escamas cinza e pretas; cospem e têm imunidade a chamas negras.`,
           bonus: { "Força": 3, "Defesa": 1 },
           habilidades: [
             {
-              nome: "Bafo Draconico",
+              nome: "Bafo Dracônico",
               texto: `
                 Dispara chamas negras pela boca.
                 Dano: 15.
@@ -347,11 +351,11 @@ window.ASCENSUM = {
         {
           id: "dragao-vermelho",
           nome: "Dragão Vermelho",
-          descricao: `Draconatos de Escamas vermelhas; cospem e tem imunidade a fogo.`,
+          descricao: `Draconatos de escamas vermelhas; cospem e têm imunidade a fogo.`,
           bonus: { "Força": 1 },
           habilidades: [
             {
-              nome: "Bafo Draconico",
+              nome: "Bafo Dracônico",
               texto: `
                 Dispara fogo pela boca.
                 Dano: 7.
@@ -364,11 +368,11 @@ window.ASCENSUM = {
         {
           id: "dragao-azul",
           nome: "Dragão Azul",
-          descricao: `Draconatos de Escamas azuis; cospem e tem imunidade a gelo.`,
+          descricao: `Draconatos de escamas azuis; cospem e têm imunidade a gelo.`,
           bonus: { "Defesa": 1 },
           habilidades: [
             {
-              nome: "Bafo Draconico",
+              nome: "Bafo Dracônico",
               texto: `
                 Dispara um raio congelante pela boca.
                 Dano: 5.
@@ -381,11 +385,11 @@ window.ASCENSUM = {
         {
           id: "dragao-verde",
           nome: "Dragão Verde",
-          descricao: `Draconatos de Escamas verdes; cospem e tem imunidade a veneno.`,
+          descricao: `Draconatos de escamas verdes; cospem e têm imunidade a veneno.`,
           bonus: { "Inteligência": 1 },
           habilidades: [
             {
-              nome: "Bafo Draconico",
+              nome: "Bafo Dracônico",
               texto: `
                 Dispara veneno em gás ou líquido pela boca.
                 Dano: 4.
@@ -398,17 +402,17 @@ window.ASCENSUM = {
         {
           id: "dragao-roxo",
           nome: "Dragão Roxo",
-          descricao: `Draconatos de Escamas Roxas; cospem e tem imunidade a eletricidade.`,
+          descricao: `Draconatos de escamas roxas; cospem e têm imunidade a eletricidade.`,
           bonus: { "Velocidade": 1 },
           habilidades: [
             {
-              nome: "Bafo Draconico",
+              nome: "Bafo Dracônico",
               texto: `
                 Dispara raios pela boca.
                 Dano: 10.
                 Custo: 7 de energia ou mana.
-                Efeito: paralização +1.
-                Evolução: a cada 7 de energia ou mana extra: +7 dano e +1 paralização.`,
+                Efeito: paralisação +1.
+                Evolução: a cada 7 de energia ou mana extra: +7 dano e +1 paralisação.`,
             },
           ],
         },
@@ -419,7 +423,7 @@ window.ASCENSUM = {
       nome: "Solariano",
       grupo: "Fogo",
       descricao: `Humanos semelhantes aos povos astecas, com vestes e tatuagens tribais.`,
-      cultura: `Cultuam a Arpis, O Deus do Sol; acreditam que o sol é o grande salvador do mundo, e a melhor forma de agradar-lo é com alegria.`,
+      cultura: `Cultuam a Arpis, o Deus do Sol; acreditam que o sol é o grande salvador do mundo, e que a melhor forma de agradá-lo é com alegria.`,
       status: { vida: 20, energia: 20, fome: 20, sede: 20, mana: 10 },
       bonus: { "Carisma": 3, "Stamina": 1, "Inteligência": -1, "Luta": 2, "Atuação": 1 },
       habilidades: [
@@ -454,19 +458,19 @@ window.ASCENSUM = {
         {
           id: "teocalli",
           nome: "Teocalli",
-          descricao: `Solarianos que vivem nos templos do Sol Zênite, que os consedem o poder de manipular um “novo” elemento: Raios de Sol.`,
+          descricao: `Solarianos que vivem nos templos do Sol Zênite, que lhes concedem o poder de manipular um “novo” elemento: Raios de Sol.`,
           bonus: { "Magia": 1 },
           habilidades: [
             {
               nome: "Mana Solar",
-              texto: `Pode absorver os raios solares e os transformar em mana, depois os liberam em forma de magia de sol.`,
+              texto: `Pode absorver os raios solares e os transformar em mana; depois os libera em forma de magia de sol.`,
             },
           ],
         },
         {
           id: "huitzlan",
           nome: "Huitzlan",
-          descricao: `Solarianos que cresceram aprendendo e aperfeiçoando o Estilo do Deus Sol, o estilo de luta mais imprevisível e diertido.`,
+          descricao: `Solarianos que cresceram aprendendo e aperfeiçoando o Estilo do Deus Sol, o estilo de luta mais imprevisível e divertido.`,
           bonus: { "Luta": 1 },
           habilidades: [
             {
@@ -478,7 +482,7 @@ window.ASCENSUM = {
         {
           id: "citlalli",
           nome: "Citlalli",
-          descricao: `Solarianos que aprenderam a armazenar o poder do Sol em seus corpos para não faltar dele durante as noites.`,
+          descricao: `Solarianos que aprenderam a armazenar o poder do Sol em seus corpos para que ele não falte durante as noites.`,
           bonus: { "Inteligência": 1 },
           habilidades: [
             {
@@ -500,7 +504,7 @@ window.ASCENSUM = {
       habilidades: [
         {
           nome: "Anfíbio",
-          texto: `Consegue viver e respirar normalmente dentro da água; dentro da água força, velocidade e defesa aumentam em 50%.`,
+          texto: `Consegue viver e respirar normalmente dentro da água; dentro da água, força, velocidade e defesa aumentam em 50%.`,
         },
         {
           nome: "Talassoglota",
@@ -540,7 +544,7 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Casco Robusto",
-              texto: `Cada ponto de Defesa adiciona +2 a Armadura natural do usuário; porém, ele não pode mais usar peitoral ou armaduras pequenas.`,
+              texto: `Cada ponto de Defesa adiciona +2 à Armadura natural do usuário; porém, ele não pode mais usar peitoral ou armaduras pequenas.`,
             },
           ],
         },
@@ -552,7 +556,7 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Voz da Maré",
-              texto: `A voz do usuário possui o poder de encantar quem ouve, os deixando completamente hipnotizados e os atraindo pra dentro do mar.`,
+              texto: `A voz do usuário possui o poder de encantar quem a ouve, deixando-o completamente hipnotizado e atraindo-o para dentro do mar.`,
             },
           ],
         },
@@ -563,8 +567,8 @@ window.ASCENSUM = {
           bonus: { "Magia": 1 },
           habilidades: [
             {
-              nome: "Para-raio natural",
-              texto: `Pode atrair nuvens de chuvas próximas para juntar-las e criar tempestades; pode controlar eletricidade próxima de forma completamente livre.`,
+              nome: "Para-raios natural",
+              texto: `Pode atrair nuvens de chuva próximas para juntá-las e criar tempestades; pode controlar eletricidade próxima de forma completamente livre.`,
             },
           ],
         },
@@ -575,7 +579,7 @@ window.ASCENSUM = {
       nome: "Ondina",
       grupo: "Água",
       descricao: `Seres espectrais feitos de pura mana e água.`,
-      cultura: `Cultuam a Namaori, Deusa Da chuva, e acreditam que a água é a maior fonte de vida que existe, então vivem a espalhando pelo mundo.`,
+      cultura: `Cultuam a Namaori, Deusa da chuva, e acreditam que a água é a maior fonte de vida que existe, então vivem espalhando-a pelo mundo.`,
       status: { vida: 15, energia: 25, fome: null, sede: null, mana: 40 },
       bonus: { "Inteligência": 3, "Magia": 3, "Força": -2, "Defesa": -1, "Arcanismo": 3 },
       habilidades: [
@@ -623,7 +627,7 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Congelamento natural",
-              texto: `Consegue naturalmente congelar a água ao redor do usuário além de criar estruturas de gelo.`,
+              texto: `Consegue naturalmente congelar a água ao redor do usuário, além de criar estruturas de gelo.`,
             },
           ],
         },
@@ -635,7 +639,7 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Condução Elétrica",
-              texto: `Consegue criar eletricidade do próprio corpo e a disparar; golpes do elemento Elétrico causam +50% dano.`,
+              texto: `Consegue criar eletricidade do próprio corpo e dispará-la; golpes do elemento Elétrico causam +50% dano.`,
             },
           ],
         },
@@ -656,7 +660,7 @@ window.ASCENSUM = {
         },
         {
           nome: "Pacifismo astral",
-          texto: `Não pode ferir plantas, animais ou pessoas, Porém, causa o dobro de dano contra monstros e maldições.`,
+          texto: `Não pode ferir plantas, animais ou pessoas; porém, causa o dobro de dano contra monstros e maldições.`,
         },
       ],
       semirracas: [
@@ -669,7 +673,7 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Aura Sagrada",
-              texto: `Demônios e maldições se ferem ao aproximar do alvo, não podendo tocar-lo.`,
+              texto: `Demônios e maldições se ferem ao se aproximar do alvo, não podendo tocá-lo.`,
             },
           ],
         },
@@ -705,8 +709,8 @@ window.ASCENSUM = {
           bonus: { "Força": 2 },
           habilidades: [
             {
-              nome: "Traídor da Luz",
-              texto: `A mera presença do usuário faz animais pequenos fugirem, plantas brocharem, luzes se apagarem e monstros ficarem mais fortes; e os monstros passam a obedecer ao usuário.`,
+              nome: "Traidor da Luz",
+              texto: `A mera presença do usuário faz animais pequenos fugirem, plantas murcharem, luzes se apagarem e monstros ficarem mais fortes; e os monstros passam a obedecer ao usuário.`,
             },
           ],
         },
@@ -717,7 +721,7 @@ window.ASCENSUM = {
       nome: "Oni",
       grupo: "Água",
       descricao: `Seres semelhantes a ogros, porém menores e mais finos, além de terem chifres.`,
-      cultura: `Cultuam Kamui, A Deusa da Lua; acreditam que a morte dos outros é a melhor forma de alcançar a paz.`,
+      cultura: `Cultuam Kamui, a Deusa da Lua; acreditam que a morte dos outros é a melhor forma de alcançar a paz.`,
       status: { vida: 30, energia: 25, fome: 40, sede: 15, mana: 15 },
       bonus: { "Força": 2, "Velocidade": 2, "Carisma": -1, "Furtividade": 2, "Luta": 1 },
       habilidades: [
@@ -736,7 +740,7 @@ window.ASCENSUM = {
         {
           id: "akuma",
           nome: "Akuma",
-          descricao: `Os Onis Vermelhos; maiores, mais fortes e mais músculosos, costumam ser mais agressivos e impulsivos.`,
+          descricao: `Os Onis Vermelhos; maiores, mais fortes e mais musculosos, costumam ser mais agressivos e impulsivos.`,
           bonus: { "Força": 2, "Velocidade": -1 },
           habilidades: [
             {
@@ -754,8 +758,8 @@ window.ASCENSUM = {
             {
               nome: "Movimento fantasma",
               texto: `
-                Uma vez a cada 3 rodadas: consegue fazer um movimento tão rápido que ninguém consegue o ver.
-                Efeito: pode usar o golpe a qualquer hora, até mesmo na vez do inimigo; se o alvo não passar num teste de velocidade ele não pode desviar ou defender.
+                Uma vez a cada 3 rodadas: consegue fazer um movimento tão rápido que ninguém consegue vê-lo.
+                Efeito: pode usar o golpe a qualquer hora, até mesmo na vez do inimigo; se o alvo não passar num teste de velocidade, ele não pode desviar ou defender.
                 Custo: 10 energia.`,
             },
           ],
@@ -767,13 +771,13 @@ window.ASCENSUM = {
       nome: "Gigante",
       grupo: "Terra",
       descricao: `Humanos de tamanho e força exageradamente altos, mestres da Forja e da luta.`,
-      cultura: `Cultuam Ragnarok, Deus da Forja; acreditam que o metal é um presente dos deuses, afinal dele se pode fazer tudo.`,
+      cultura: `Cultuam Ragnarok, Deus da Forja; acreditam que o metal é um presente dos deuses; afinal, dele se pode fazer tudo.`,
       status: { vida: 45, energia: 30, fome: 50, sede: 30, mana: 5 },
       bonus: { "Força": 3, "Defesa": 3, "Velocidade": -3, "Geologia": 2, "Prestidigitação": 1 },
       habilidades: [
         {
           nome: "Corpo de montanha",
-          texto: `Pode alterar entre tamanho Humano (2 a 3 metros) e tamanho gigante (6 a 8 metros); no tamanho gigante, a força e a defesa são dobradas, porém todos os gastos de energia também são dobrados.`,
+          texto: `Pode alternar entre tamanho Humano (2 a 3 metros) e tamanho gigante (6 a 8 metros); no tamanho gigante, a força e a defesa são dobradas, porém todos os gastos de energia também são dobrados.`,
         },
         {
           nome: "Forjador Titã",
@@ -785,7 +789,7 @@ window.ASCENSUM = {
           id: "jotun",
           nome: "Jotun",
           raridade: "lendária",
-          descricao: `Gigantes ancestrais de eras e eras atrás que podiam chegar de 15 a 20 metros de altura.`,
+          descricao: `Gigantes ancestrais de eras e eras atrás que podiam ter de 15 a 20 metros de altura.`,
           bonus: { "Força": 5, "Defesa": 3, "Velocidade": -3, "Carisma": -2 },
           habilidades: [
             {
@@ -799,15 +803,15 @@ window.ASCENSUM = {
         {
           id: "gigante-gladiador",
           nome: "Gigante Gladiador",
-          descricao: `Gigantes que cresceram usando sua força para lutar contra os outros ao invés de forjar armas.`,
+          descricao: `Gigantes que cresceram usando sua força para lutar contra os outros em vez de forjar armas.`,
           bonus: { "Luta": 1 },
           habilidades: [
             {
               nome: "Golpe de colosso",
               texto: `
-                Desfere um golpe de cima pra baixo esmagando o inimigo no chão com a arma.
+                Desfere um golpe de cima para baixo, esmagando o inimigo no chão com a arma.
                 Condição: usando arma pesada.
-                Efeito: golpes tem +50% dano de impacto.`,
+                Efeito: golpes têm +50% dano de impacto.`,
             },
           ],
         },
@@ -820,7 +824,7 @@ window.ASCENSUM = {
             {
               nome: "Permafrost",
               texto: `
-                Pode criar estruturas, como armas ou paredes feitas de um gelo mágico que nunca derrete e é duro como rocha.
+                Pode criar estruturas, como armas ou paredes, feitas de um gelo mágico que nunca derrete e é duro como rocha.
                 Limite do gelo: o próprio tamanho do gigante.
                 Esse gelo desaparece quando se afasta muito do criador.`,
             },
@@ -829,7 +833,7 @@ window.ASCENSUM = {
         {
           id: "gigante-de-magma",
           nome: "Gigante de Magma",
-          descricao: `Gigantes que vivem em áreas vulcânicas e deserticas; são todos ruivos, e quando ficam bravos seus olhos brilham como chamas.`,
+          descricao: `Gigantes que vivem em áreas vulcânicas e desérticas; são todos ruivos, e quando ficam bravos seus olhos brilham como chamas.`,
           bonus: { "Força": 1 },
           habilidades: [
             {
@@ -850,7 +854,7 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Corpo de nuvem",
-              texto: `Pode deixar o corpo tão leve que mal faz peso no chão, até mesmo demora para cair, podendo as vezes ficar flutuando alguns centímetros do chão.`,
+              texto: `Pode deixar o corpo tão leve que mal faz peso no chão e até mesmo demora para cair, podendo às vezes ficar flutuando a alguns centímetros do chão.`,
             },
           ],
         },
@@ -860,7 +864,7 @@ window.ASCENSUM = {
       id: "anao",
       nome: "Anão",
       grupo: "Terra",
-      descricao: `Humanos pequenos de corpos robustos e músculosos que trabalham cavando minérios.`,
+      descricao: `Humanos pequenos de corpos robustos e musculosos que trabalham cavando minérios.`,
       cultura: `Cultuam a Crono, Deus das rochas e minérios; assim como os gigantes, acreditam que os minérios são um presente dos deuses.`,
       status: { vida: 28, energia: 15, fome: 20, sede: 15, mana: 10 },
       bonus: { "Defesa": 2, "Força": 1, "Stamina": 1, "Velocidade": -1, "Geologia": 2, "Prestidigitação": 1 },
@@ -871,7 +875,7 @@ window.ASCENSUM = {
         },
         {
           nome: "Força Descomunal",
-          texto: `Você pode preparar metais de alta resistência (Ex: Metal, Ferro, aço, Platina, etc) Com bastante facilidade.`,
+          texto: `Você pode preparar metais de alta resistência (ex.: metal, ferro, aço, platina, etc.) com bastante facilidade.`,
         },
       ],
       semirracas: [
@@ -879,7 +883,7 @@ window.ASCENSUM = {
           id: "augron",
           nome: "Augron",
           raridade: "lendária",
-          descricao: `A elite dos Anões, o clã que controla a maior parte do ouro e moedas do mundo além de criar-las.`,
+          descricao: `A elite dos Anões, o clã que controla a maior parte do ouro e das moedas do mundo, além de criá-las.`,
           bonus: { "Comércio": 3 },
           habilidades: [
             {
@@ -896,31 +900,31 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Punhos de aço",
-              texto: `Os socos do alvo tem a capacidade de amassar metal com facilidade, e com isso ele pode danificar armaduras e defesas, fazendo seus socos ignorarem parte da armadura.`,
+              texto: `Os socos do usuário têm a capacidade de amassar metal com facilidade, e com isso ele pode danificar armaduras e defesas, fazendo seus socos ignorarem parte da armadura.`,
             },
           ],
         },
         {
           id: "kristanis",
           nome: "Kristanis",
-          descricao: `Anões que no passado ficaram tempo demais minerando uma caverna de cristais mágicos, o que fez eles desenvolverem a doença da Cristalomana, porém, como Anões resistentes e brutos, seus corpos se adaptaram a doença, fazendo ela se tornar algo natural da raça.`,
+          descricao: `Anões que no passado ficaram tempo demais minerando uma caverna de cristais mágicos, o que os fez desenvolver a doença da Cristalomana; porém, como Anões resistentes e brutos, seus corpos se adaptaram à doença, fazendo com que ela se tornasse algo natural da raça.`,
           bonus: { "Magia": 2 },
           habilidades: [
             {
               nome: "Cristalomana pura",
-              texto: `Cristais crescem através da alma do usuário, sugando sua mana e criando cristais de mana em sua pele; porém o usuário não sofre com esses cristais, e pode facilmente quebrar-los e usar-los como recarga de mana ou venda.`,
+              texto: `Cristais crescem através da alma do usuário, sugando sua mana e criando cristais de mana em sua pele; porém o usuário não sofre com esses cristais, e pode facilmente quebrá-los e usá-los como recarga de mana ou venda.`,
             },
           ],
         },
         {
           id: "duggoen",
           nome: "Duggoen",
-          descricao: `Conhecidos como “Anões-toperas”, vivem dentro das minas subterrâneas e possuem um olfato tão apurado que beira o ridículo.`,
+          descricao: `Conhecidos como “Anões-toupeiras”, vivem dentro das minas subterrâneas e possuem um olfato tão apurado que beira o ridículo.`,
           bonus: { "Percepção": 2 },
           habilidades: [
             {
               nome: "Faro de minerador",
-              texto: `Consegue sentir de longe o cheiro de pedras, metais e jóias raras, mesmo debaixo da terra.`,
+              texto: `Consegue sentir de longe o cheiro de pedras, metais e joias raras, mesmo debaixo da terra.`,
             },
           ],
         },
@@ -930,7 +934,7 @@ window.ASCENSUM = {
       id: "feral",
       nome: "Feral",
       grupo: "Terra",
-      descricao: `Pessoas metade animais terrestres, com estilos tribais é meio selvagens.`,
+      descricao: `Pessoas metade animais terrestres, com estilos tribais e meio selvagens.`,
       cultura: `Cultuam Gaia, Deusa da Natureza; eles acreditam que os animais são a forma de vida mais pura do mundo, então preferem agir como eles.`,
       status: { vida: 22, energia: 30, fome: 25, sede: 20, mana: 10 },
       bonus: { "Força": 2, "Velocidade": 2, "Stamina": 1, "Inteligência": -2, "Natureza": 3 },
@@ -941,26 +945,26 @@ window.ASCENSUM = {
         },
         {
           nome: "Fome predatória",
-          texto: `Pode comer grama, frutinhas, carne crua, peixe cru e etc sem passar mal.`,
+          texto: `Pode comer grama, frutinhas, carne crua, peixe cru etc. sem passar mal.`,
         },
       ],
       semirracas: [
         {
           id: "feralis",
           nome: "Feralis",
-          descricao: `Humanos metade feras (raposa, lobo, urso, tigre, gato, etc), possuem orelhas, caudas e olhos iguais ao de seu animal, além dos costumes.`,
+          descricao: `Humanos metade feras (raposa, lobo, urso, tigre, gato, etc.), possuem orelhas, caudas e olhos iguais aos de seu animal, além dos costumes.`,
           bonus: { "Velocidade": 1 },
           habilidades: [
             {
               nome: "Faro de caçada",
-              texto: `Após definir uma presa consegue sentir o cheiro dela por quilômetros; usuário ganha +5 em testes para caçar sua presa.`,
+              texto: `Após definir uma presa, consegue sentir o cheiro dela por quilômetros; usuário ganha +5 em testes para caçar sua presa.`,
             },
           ],
         },
         {
           id: "herbaris",
           nome: "Herbaris",
-          descricao: `Humanos metade animais de pasto (ovelha, vaca, veado, cervo, cavalo, etc), possuem características do animal, como orelhas, caudas e cascos, além de imitar seus costumes.`,
+          descricao: `Humanos metade animais de pasto (ovelha, vaca, veado, cervo, cavalo, etc.), possuem características do animal, como orelhas, caudas e cascos, além de imitar seus costumes.`,
           bonus: { "Defesa": 1 },
           habilidades: [
             {
@@ -972,19 +976,19 @@ window.ASCENSUM = {
         {
           id: "insektoris",
           nome: "Insektoris",
-          descricao: `Humanos metade insetos (formigas, aranhas, escorpiões, besouros, abelhas, etc), possuem características do animal, como membros extras, múltiplos olhos, antenas e feromônios.`,
+          descricao: `Humanos metade insetos (formigas, aranhas, escorpiões, besouros, abelhas, etc.), possuem características do animal, como membros extras, múltiplos olhos, antenas e feromônios.`,
           bonus: { "Inteligência": 1 },
           habilidades: [
             {
               nome: "Visão por esporos",
-              texto: `O usuário consegue enxergar cheiros como rastros coloridos no ar, assim podendo seguir-los ou descobrir sua origem.`,
+              texto: `O usuário consegue enxergar cheiros como rastros coloridos no ar, assim podendo segui-los ou descobrir sua origem.`,
             },
           ],
         },
         {
           id: "minuris",
           nome: "Minuris",
-          descricao: `Humanos metade animais pequenos (coelhos, ratos, esquilos, furões, toupeiras, etc), possuem características de seu animal, como orelhas, cauda, olhos grandes e corpo pequeno.`,
+          descricao: `Humanos metade animais pequenos (coelhos, ratos, esquilos, furões, toupeiras, etc.), possuem características de seu animal, como orelhas, cauda, olhos grandes e corpo pequeno.`,
           bonus: { "Intuição": 2 },
           habilidades: [
             {
@@ -996,7 +1000,7 @@ window.ASCENSUM = {
         {
           id: "bragmuris",
           nome: "Bragmuris",
-          descricao: `Humanos metade animais robustos (elefante, rinoceronte, hipopótamo, gorila, javalis, etc), possuem características de seus animais, como corpo grande e pesado, pele grossa e robusta, chifres e cascos.`,
+          descricao: `Humanos metade animais robustos (elefante, rinoceronte, hipopótamo, gorila, javali, etc.), possuem características de seus animais, como corpo grande e pesado, pele grossa e robusta, chifres e cascos.`,
           bonus: { "Defesa": 2 },
           habilidades: [
             {
@@ -1011,30 +1015,30 @@ window.ASCENSUM = {
       id: "golem",
       nome: "Golem",
       grupo: "Terra",
-      descricao: `Seres feitos de pura mana e matéria prima que possuem consciência.`,
-      cultura: `Cultuam Adel, O Deus das cavernas e montanhas; não possuem uma crença exata, apenas vivem para proteger a natureza ou fazer as ordens de seu criador.`,
+      descricao: `Seres feitos de pura mana e matéria-prima que possuem consciência.`,
+      cultura: `Cultuam Adel, o Deus das cavernas e montanhas; não possuem uma crença exata, apenas vivem para proteger a natureza ou cumprir as ordens de seu criador.`,
       status: { vida: 50, energia: null, fome: null, sede: null, mana: 50 },
       bonus: { "Defesa": 5, "Velocidade": -2, "Arcanismo": 2, "Natureza": 1 },
       habilidades: [
         {
           nome: "Corpo rochoso",
-          texto: `Não toma dano para golpes fracos, somente para danos que quebrem seu corpo.`,
+          texto: `Não toma dano de golpes fracos, somente daqueles que quebrem seu corpo.`,
         },
         {
           nome: "Manatófago",
-          texto: `Golens não possuem fome ou energia, porém seus corpos só podem se mover enquanto tiver mana em seu corpo; se ficar com 0 de mana, fica metade do dia parado, e depois volta com 100% de mana.`,
+          texto: `Golens não possuem fome ou energia, porém seus corpos só podem se mover enquanto tiverem mana; se ficarem com 0 de mana, ficam metade do dia parados e depois voltam com 100% de mana.`,
         },
       ],
       semirracas: [
         {
           id: "golem-artificial",
           nome: "Golem Artificial",
-          descricao: `Golens criador por humanos com aparência de Androids normalmente de ferro e madeira.`,
+          descricao: `Golens criados por humanos, com aparência de androides, normalmente de ferro e madeira.`,
           bonus: { "Carisma": 1 },
           habilidades: [
             {
-              nome: "Semi Humano",
-              texto: `Pode fazer coisas de humano mesmo sendo um golem, por exemplo usar armaduras e qualquer tipo de arma.`,
+              nome: "Semi-humano",
+              texto: `Pode fazer coisas de humano mesmo sendo um golem; por exemplo, usar armaduras e qualquer tipo de arma.`,
             },
           ],
         },
@@ -1053,7 +1057,7 @@ window.ASCENSUM = {
         {
           id: "ents",
           nome: "Ents",
-          descricao: `Árvores vivas Golens, com braços e pernas como um humano.`,
+          descricao: `Golens que são árvores vivas, com braços e pernas como um humano.`,
           bonus: { "Natureza": 2 },
           habilidades: [
             {
@@ -1068,8 +1072,8 @@ window.ASCENSUM = {
       id: "goblin",
       nome: "Goblin",
       grupo: "Terra",
-      descricao: `Pequenos humanóides verdes de orelhas grandes e cauda longa.`,
-      cultura: `Cultuam Midas, o criador dos goblins; acreditam que a riqueza é a única forma de poder, nem que seja ganho de forma suja.`,
+      descricao: `Pequenos humanoides verdes de orelhas grandes e cauda longa.`,
+      cultura: `Cultuam Midas, o criador dos goblins; acreditam que a riqueza é a única forma de poder, nem que seja ganha de forma suja.`,
       status: { vida: 14, energia: 20, fome: 15, sede: 15, mana: 10 },
       bonus: { "Velocidade": 3, "Inteligência": 2, "Força": -1, "Defesa": -1, "Furtividade": 2, "Persuasão": 1 },
       habilidades: [
@@ -1098,7 +1102,7 @@ window.ASCENSUM = {
         {
           id: "brukkar",
           nome: "Brukkar",
-          descricao: `Goblin bombardeio; engenheiros natos que adoram explosões.`,
+          descricao: `Goblins bombardeiros; engenheiros natos que adoram explosões.`,
           bonus: { "Engenharia": 1 },
           habilidades: [
             {
@@ -1110,7 +1114,7 @@ window.ASCENSUM = {
         {
           id: "grivaks",
           nome: "Grivaks",
-          descricao: `Goblins Charlatões; mestres da enganação e do papo furado.`,
+          descricao: `Goblins charlatões; mestres da enganação e do papo furado.`,
           bonus: { "Persuasão": 1 },
           habilidades: [
             {
@@ -1133,12 +1137,12 @@ window.ASCENSUM = {
         {
           nome: "Corpo alado",
           texto: `
-            Possuem asas enormes em suas costas, que permitem voar livremente a troco de energia; não pode usar nada cobrindo as costas, se não asas não abrem.
-            Vôo: 1 rodada/ 2 minutos = -5 energia.`,
+            Possui asas enormes em suas costas, que permitem voar livremente a troco de energia; não pode usar nada cobrindo as costas, senão as asas não abrem.
+            Voo: 1 rodada/2 minutos = -5 energia.`,
         },
         {
           nome: "Golpe aéreo",
-          texto: `Golpes feitos de cima para baixo em vôo causam +50% de dano.`,
+          texto: `Golpes feitos de cima para baixo em voo causam +50% de dano.`,
         },
       ],
       semirracas: [
@@ -1163,7 +1167,7 @@ window.ASCENSUM = {
           bonus: { "Furtividade": 1 },
           habilidades: [
             {
-              nome: "Vôo fantasma",
+              nome: "Voo fantasma",
               texto: `Consegue voar sem fazer barulho algum, passando totalmente despercebido de qualquer um; +5 furtividade enquanto voa.`,
             },
           ],
@@ -1176,14 +1180,14 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Impacto de garras",
-              texto: `Golpeia o alvo com velocidade e precisão, causando dois danos juntos, um de impacto, e um de corte.`,
+              texto: `Golpeia o alvo com velocidade e precisão, causando dois danos juntos, um de impacto e um de corte.`,
             },
           ],
         },
         {
           id: "corvus",
           nome: "Corvus",
-          descricao: `Harpias metade aves astutas (Corvos, gralhas, gralhões e aves-lira.); penas negras, olhos profundos e presença ameaçadora.`,
+          descricao: `Harpias metade aves astutas (Corvos, gralhas, gralhões e aves-lira); penas negras, olhos profundos e presença ameaçadora.`,
           bonus: { "Inteligência": 2 },
           habilidades: [
             {
@@ -1195,14 +1199,14 @@ window.ASCENSUM = {
         {
           id: "hirundo",
           nome: "Hirundo",
-          descricao: `Harpias metade aves velozes (Beija-flores, andorinhões e andorinhas.); asas longas e finas, garras alongadas, penas longas na parte de trás da cabeça.`,
+          descricao: `Harpias metade aves velozes (Beija-flores, andorinhões e andorinhas); asas longas e finas, garras alongadas, penas longas na parte de trás da cabeça.`,
           bonus: { "Velocidade": 2 },
           habilidades: [
             {
               nome: "Dança dos céus",
               texto: `
                 O usuário consegue atacar múltiplas vezes no ar em múltiplas direções.
-                Efeito: gira 1d6; o resultado é quantos atacas o usuário dará em um turno.
+                Efeito: gira 1d6; o resultado é quantos ataques o usuário dará em um turno.
                 Recarga: 2 rodadas.
                 Custo: 15 energia.`,
             },
@@ -1214,7 +1218,7 @@ window.ASCENSUM = {
       id: "satiro",
       nome: "Sátiro",
       grupo: "Ar",
-      descricao: `Seres humanóides de pele colorida, chifres e cauda longa que fazem de tudo para agradar as pessoas.`,
+      descricao: `Seres humanoides de pele colorida, chifres e cauda longa que fazem de tudo para agradar as pessoas.`,
       cultura: `Cultuam a Quetzalcoatl, a Deusa da diversão; acreditam que a alegria é a melhor forma de manter a mente sã.`,
       status: { vida: 20, energia: 25, fome: 15, sede: 20, mana: 20 },
       bonus: { "Carisma": 3, "Velocidade": 1, "Força": -1, "Arte": 2, "Atuação": 1 },
@@ -1225,7 +1229,7 @@ window.ASCENSUM = {
         },
         {
           nome: "Linguagem de paz",
-          texto: `A voz de um sátiro pode mexer com a mente das pessoas, fazendo elas ficarem mais tranquilas e amigáveis, facilitando conversas, acordos e evitando batalhas.`,
+          texto: `A voz de um sátiro pode mexer com a mente das pessoas, fazendo com que elas fiquem mais tranquilas e amigáveis, facilitando conversas e acordos e evitando batalhas.`,
         },
       ],
       semirracas: [
@@ -1263,7 +1267,7 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Bela sonoridade",
-              texto: `O usuário utiliza música para controlar as emoções dos alvos, podendo deixar elas felizes, tristes, bravas, assustadas e etc.`,
+              texto: `O usuário utiliza música para controlar as emoções dos alvos, podendo deixá-los felizes, tristes, bravos, assustados etc.`,
             },
           ],
         },
@@ -1274,7 +1278,7 @@ window.ASCENSUM = {
           bonus: { "Atuação": 1 },
           habilidades: [
             {
-              nome: "Mimica artística",
+              nome: "Mímica artística",
               texto: `Faz um teste de atuação; se passar de uma certa DT, imita perfeitamente a técnica de um alvo.`,
             },
           ],
@@ -1286,13 +1290,13 @@ window.ASCENSUM = {
       nome: "Espectro",
       grupo: "Ar",
       descricao: `Seres fantasmagóricos feitos de mana e fragmentos de almas.`,
-      cultura: `“Cultuam” Isis, a deusa da mente; apenas vagam pelo mundo caçando um propósito pra vida.`,
+      cultura: `“Cultuam” Isis, a deusa da mente; apenas vagam pelo mundo caçando um propósito para a vida.`,
       status: { vida: 20, energia: 30, fome: null, sede: null, mana: 50 },
       bonus: { "Magia": 3, "Inteligência": 2, "Força": -2, "Arcanismo": 3 },
       habilidades: [
         {
           nome: "Corpo de espectro",
-          texto: `Não toma dano para golpes físicos, porém, toma dano dobrado para magias; pode atravessar objetos.`,
+          texto: `Não toma dano de golpes físicos, porém toma dano dobrado de magias; pode atravessar objetos.`,
         },
         {
           nome: "Dementador",
@@ -1305,14 +1309,14 @@ window.ASCENSUM = {
       id: "elfo",
       nome: "Elfo",
       grupo: "Ar",
-      descricao: `Humanos férricos altos e magros de pele pálida.`,
-      cultura: `Cultuam Frosd, O Deus das Neves; acreditam que os elfos são a raça superior, sendo mais inteligente e mais nobre.`,
+      descricao: `Humanos feéricos altos e magros de pele pálida.`,
+      cultura: `Cultuam Frosd, o Deus das Neves; acreditam que os elfos são a raça superior, sendo mais inteligente e mais nobre.`,
       status: { vida: 18, energia: 25, fome: 15, sede: 20, mana: 25 },
       bonus: { "Inteligência": 2, "Velocidade": 2, "Magia": 1, "Força": -1, "Defesa": -1, "Acrobacia": 1, "Arcanismo": 1, "Percepção": 1 },
       habilidades: [
         {
-          nome: "Passo feerico",
-          texto: `Se move instantaneamente para um local próximo; com a recarga de: 1 rodada OU 30 segundos.`,
+          nome: "Passo feérico",
+          texto: `Se move instantaneamente para um local próximo, com recarga de 1 rodada OU 30 segundos.`,
         },
         {
           nome: "Toque frígido",
@@ -1323,7 +1327,7 @@ window.ASCENSUM = {
         {
           id: "elfo-alto",
           nome: "Elfo Alto",
-          descricao: `Elfos de 2 metros de cabelos, olhos e pele clara; levemente ligados aos ventos.`,
+          descricao: `Elfos de 2 metros, de cabelos, olhos e pele claros; levemente ligados aos ventos.`,
           bonus: { "Velocidade": 1 },
           habilidades: [
             {
@@ -1342,24 +1346,24 @@ window.ASCENSUM = {
           habilidades: [
             {
               nome: "Passo dentre as sombras",
-              texto: `Se atacar enquanto estiver furtivo causará +50% de dano.`,
+              texto: `Se atacar enquanto estiver furtivo, causará +50% de dano.`,
             },
           ],
         },
         {
           id: "elfo-prata",
           nome: "Elfo Prata",
-          descricao: `Elfos de longos cabelos pratas e olhos verdes.`,
+          descricao: `Elfos de longos cabelos prateados e olhos verdes.`,
           bonus: { "Percepção": 1 },
           habilidades: [
             {
-              nome: "Ultra Visão",
+              nome: "Ultravisão",
               texto: `
-                Permite o usuário temporariamente ampliar sua visão a quilômetros de distância.
+                Permite ao usuário ampliar temporariamente sua visão a quilômetros de distância.
                 Prazo: 2 minutos.
                 Custo: 10 energia.
                 Recarga: 10 minutos.
-                Alcance: 1km.`,
+                Alcance: 1 km.`,
             },
           ],
         },
@@ -1367,7 +1371,7 @@ window.ASCENSUM = {
           id: "elfo-laplazi",
           nome: "Elfo Laplazi",
           raridade: "lendária",
-          descricao: `Elfos de cabelos verdes e olhos vermelhos; são lutadores insanamente fortes e sempre usam lançar nos combates.`,
+          descricao: `Elfos de cabelos verdes e olhos vermelhos; são lutadores insanamente fortes e sempre usam lanças nos combates.`,
           bonus: { "Velocidade": 5 },
           habilidades: [
             {
@@ -1504,7 +1508,7 @@ window.ASCENSUM = {
             Efeito: +3 em todos os testes de combate contra o alvo.
             Custo: 0 (de início).
             Preparação: 1 rodada.
-            Evolução: +1 bônus a cada 20 de energia gasto.`,
+            Evolução: +1 bônus a cada 20 de energia gasta.`,
         },
       ],
       itens: [
@@ -1547,12 +1551,12 @@ window.ASCENSUM = {
             Custo: 10 mana.
             Preparação: 1 turno.
             Prazo: 3 golpes.
-            Evolução: +1 dado mágico extra a cada 10 de mana gasto.`,
+            Evolução: +1 dado mágico extra a cada 10 de mana gasta.`,
         },
       ],
       itens: [
         { nome: "Espada", texto: `5 de dano.` },
-        { nome: "Acessório mágico", texto: `Consede um elemento mágico ao usuário.` },
+        { nome: "Acessório mágico", texto: `Concede um elemento mágico ao usuário.` },
       ],
     },
     {
@@ -1583,7 +1587,7 @@ window.ASCENSUM = {
       bonus: { "Inteligência": 5, "Velocidade": 3 },
       habilidades: [
         {
-          nome: "Monstrologo",
+          nome: "Monstrólogo",
           texto: `
             Sabe tudo sobre os monstros e como lidar com eles.
             Efeito: +3 em testes contra monstros.
@@ -1592,7 +1596,7 @@ window.ASCENSUM = {
       ],
       itens: [
         { nome: "Arma branca (qualquer uma)" },
-        { nome: "Laço/corda", texto: `Faz um teste de velocidade, se passar: imobiliza o alvo, -50% velocidade do alvo.` },
+        { nome: "Laço/corda", texto: `Faz um teste de velocidade; se passar: imobiliza o alvo, -50% velocidade do alvo.` },
       ],
     },
     {
@@ -1626,7 +1630,7 @@ window.ASCENSUM = {
         {
           nome: "Bela canção",
           texto: `
-            Toca uma música que cativa todos em sua volta.
+            Toca uma música que cativa todos à sua volta.
             Efeito: +10 felicidade a todos próximos; +2 força, defesa e velocidade a aliados.
             Custo: 10 energia.
             Prazo: enquanto estiver tocando.
@@ -1634,7 +1638,7 @@ window.ASCENSUM = {
         },
       ],
       itens: [
-        { nome: "Instrumento (qualquer um)", texto: `+5 teste de carisma; +5 recuperação de felicidade pro grupo.` },
+        { nome: "Instrumento (qualquer um)", texto: `+5 em testes de carisma; +5 recuperação de felicidade para o grupo.` },
       ],
     },
     {
@@ -1648,7 +1652,7 @@ window.ASCENSUM = {
           nome: "Erudito",
           texto: `
             Se especializou em uma área da magia para aprender e aprimorar.
-            Efeito: pode escolher uma área da magia (fogo, cura, ataque, invocação, etc) para saber dês do início; +3 em testes que envolvam essa área.
+            Efeito: pode escolher uma área da magia (fogo, cura, ataque, invocação, etc.) para saber desde o início; +3 em testes que envolvam essa área.
             Evolução: a cada 5 de inteligência do usuário: +1.`,
         },
       ],
@@ -1667,7 +1671,7 @@ window.ASCENSUM = {
         {
           nome: "Voto arcano",
           texto: `
-            Firma um pacto com algumas entidade menor para conseguir magia.
+            Firma um pacto com alguma entidade menor para conseguir magia.
             Efeito: pode escolher uma entidade menor para ter um pacto no início da campanha; +3 em testes que envolvam essa entidade.
             Evolução: a cada 5 de carisma do usuário: +1.`,
         },
@@ -1690,12 +1694,12 @@ window.ASCENSUM = {
             Manipula a mana ao redor e a converte em magia.
             Efeito: pode controlar elementos próximos (fogo, água, terra, ar) livremente.
             Custo: 5 energia por turno.
-            Condição: quanto maior for o elemento manipulado: mais energia gasta.`,
+            Condição: quanto maior for o elemento manipulado, mais energia gasta.`,
         },
       ],
       itens: [
         { nome: "Cajado" },
-        { nome: "Item mágico", texto: `A escolha do jogador em acordo com o mestre.` },
+        { nome: "Item mágico", texto: `À escolha do jogador, em acordo com o mestre.` },
       ],
     },
     {
@@ -1750,7 +1754,7 @@ window.ASCENSUM = {
           nome: "Saberes químicos",
           texto: `
             Sabe bastante sobre química e alquimia.
-            Efeito: +3 em testes de alquimia; poções feitas tem +20% efeito.
+            Efeito: +3 em testes de alquimia; poções feitas têm +20% efeito.
             Evolução: a cada 5 de inteligência: +1 em testes de alquimia; a cada 6 de inteligência: +20% efeito das poções.`,
         },
       ],
@@ -1777,7 +1781,7 @@ window.ASCENSUM = {
       itens: [
         { nome: "Adaga" },
         { nome: "Chicote", texto: `O barulho assusta animais.` },
-        { nome: "Laço/corda", texto: `Faz um teste de velocidade, se passar: imobiliza o alvo, -50% velocidade do alvo.` },
+        { nome: "Laço/corda", texto: `Faz um teste de velocidade; se passar: imobiliza o alvo, -50% velocidade do alvo.` },
         { nome: "Manto de camuflagem", texto: `+50% de furtividade em floresta.` },
       ],
     },
@@ -1803,7 +1807,7 @@ window.ASCENSUM = {
       ],
       itens: [
         { nome: "Chicote", texto: `O barulho assusta animais.` },
-        { nome: "Laço/corda", texto: `Faz um teste de velocidade, se passar: imobiliza o alvo, -50% velocidade do alvo.` },
+        { nome: "Laço/corda", texto: `Faz um teste de velocidade; se passar: imobiliza o alvo, -50% velocidade do alvo.` },
         { nome: "Iscas", qtd: 10 },
       ],
     },
@@ -1817,8 +1821,8 @@ window.ASCENSUM = {
         {
           nome: "Engenho-mestre",
           texto: `
-            Pode fazer ou melhorar qualquer coisa dês de que tenha os materiais.
-            Efeito: +3 em testes de engenharia; itens feitos tem +20% de qualidade e efeito.
+            Pode fazer ou melhorar qualquer coisa, desde que tenha os materiais.
+            Efeito: +3 em testes de engenharia; itens feitos têm +20% de qualidade e efeito.
             Evolução: a cada 5 de inteligência: +1 em testes de engenharia; a cada 6 de inteligência do usuário: +20% efeito e qualidade dos itens.`,
         },
       ],
@@ -1843,8 +1847,8 @@ window.ASCENSUM = {
         },
       ],
       itens: [
-        { nome: "Kit de sobrevivência", texto: `Contém o básico que alguém precisa para sobreviver no meio do nada.` },
-        { nome: "Faca", texto: `Pode ser usado para cortar galhos e mato.` },
+        { nome: "Kit de sobrevivência", texto: `Contém o básico de que alguém precisa para sobreviver no meio do nada.` },
+        { nome: "Faca", texto: `Pode ser usada para cortar galhos e mato.` },
         { nome: "Pederneira", texto: `Faz fogo.` },
       ],
     },
@@ -1857,7 +1861,7 @@ window.ASCENSUM = {
       nome: "Ferreiro",
       descricao: `Produz aço, armas e objetos metálicos.`,
       bonus: { "Geologia": 2, "Prestidigitação": 1 },
-      areas: `+5 em testes de: ferralheria, forja e refinamento.`,
+      areas: `+5 em testes de: serralheria, forja e refinamento.`,
       habilidades: [
         {
           nome: "Forjador",
@@ -1912,13 +1916,13 @@ window.ASCENSUM = {
       nome: "Médico",
       descricao: `Cura e primeiros socorros.`,
       bonus: { "Medicina": 3 },
-      areas: `+5 em testes de: primeiros Socorros, resgate, produzir remédios e cura.`,
+      areas: `+5 em testes de: primeiros socorros, resgate, produzir remédios e cura.`,
       habilidades: [
         {
           nome: "Até o último homem",
           texto: `
-            Salva aliados a beira da morte.
-            Efeito: cura ferimentos graves e sangramento dos aliados; se um aliado morrer (sem ser de forma visceral) pode trazer-lo de volta dentro daquele combate.
+            Salva aliados à beira da morte.
+            Efeito: cura ferimentos graves e sangramento dos aliados; se um aliado morrer (sem ser de forma visceral), pode trazê-lo de volta dentro daquele combate.
             Perde o turno quando usa a habilidade.`,
         },
       ],
@@ -1942,7 +1946,7 @@ window.ASCENSUM = {
       ],
       itens: [
         { nome: "Chaves da pousada", texto: `
-          Indica que você é trabalha em uma pousada; tem abrigo grátis lá dentro.
+          Indicam que você trabalha em uma pousada; tem abrigo grátis lá dentro.
           Pode girar 1d20; se cair 19 ou 20: dono da pousada.` },
       ],
     },
@@ -1954,10 +1958,10 @@ window.ASCENSUM = {
       areas: `+5 em testes de: conseguir ingredientes, preparar refeições e preparar ingredientes.`,
       habilidades: [
         {
-          nome: "Mestre cuca",
+          nome: "Mestre-cuca",
           texto: `
             Um gênio da culinária.
-            Efeito: comidas preparadas tem +50% recuperação de fome, energia e felicidade, e +50% efeitos bônus da comida.`,
+            Efeito: comidas preparadas têm +50% recuperação de fome, energia e felicidade, e +50% efeitos bônus da comida.`,
         },
       ],
       itens: [
@@ -2016,7 +2020,7 @@ window.ASCENSUM = {
         },
       ],
       itens: [
-        { nome: "Novelo e agulha", texto: `Permite tecer em qualquer lugar durante um descanso; tecer recupera alegria e um pouco de energia.` },
+        { nome: "Novelo e agulha", texto: `Permitem tecer em qualquer lugar durante um descanso; tecer recupera alegria e um pouco de energia.` },
       ],
     },
     {
@@ -2027,7 +2031,7 @@ window.ASCENSUM = {
       areas: `+5 em testes de: viagem e localização.`,
       habilidades: [
         {
-          nome: "Pombo correio",
+          nome: "Pombo-correio",
           texto: `
             Jamais atrasará uma entrega.
             Efeito: +25% velocidade quando estiver carregando uma entrega (apenas para correr); sempre sabe o caminho mais rápido para chegar ao local de entrega.`,
@@ -2036,7 +2040,7 @@ window.ASCENSUM = {
       itens: [
         { nome: "Bolsa de carteiro", espaco: 10, texto: `
           +10 inventário.
-          Permite guardar cartas, envelopes e caixas e levar eles de um lugar ao outro sem sofrer um arranhão.` },
+          Permite guardar cartas, envelopes e caixas e levá-los de um lugar ao outro sem sofrer um arranhão.` },
       ],
     },
     {
@@ -2054,7 +2058,7 @@ window.ASCENSUM = {
         },
       ],
       itens: [
-        { nome: "Caneta e tinta", texto: `Permite escrever em qualquer lugar, dês de que não esteja em tumulto.` },
+        { nome: "Caneta e tinta", texto: `Permitem escrever em qualquer lugar, desde que não esteja em tumulto.` },
         { nome: "Papéis", qtd: 10 },
       ],
     },
@@ -2069,18 +2073,18 @@ window.ASCENSUM = {
           nome: "Biblioteca mental",
           texto: `
             Leu tantos livros que sua mente se lotou com eles.
-            Efeito: +25% velocidade de leitura; pode pedir para o mestre um teste de 1d20 puro, se tirar >15 = se lembra de um livro que leu com aquela informação.`,
+            Efeito: +25% velocidade de leitura; pode pedir para o mestre um teste de 1d20 puro; se tirar >15 = se lembra de um livro que leu com aquela informação.`,
         },
       ],
       itens: [
-        { nome: "Óculos de leitura", texto: `+5 em testes percepção.` },
+        { nome: "Óculos de leitura", texto: `+5 em testes de percepção.` },
         { nome: "Livro pessoal", texto: `1 livro contendo TODAS as informações de uma área específica.` },
       ],
     },
     {
       id: "sacerdote",
       nome: "Sacerdote",
-      descricao: `Faz rituais e consede bençãos.`,
+      descricao: `Faz rituais e concede bênçãos.`,
       bonus: { "Religião": 3 },
       areas: `+5 em testes de: rituais e bênçãos.`,
       habilidades: [
@@ -2145,7 +2149,7 @@ window.ASCENSUM = {
           nome: "Caminhante incansável",
           texto: `
             Anda por dias e dias sem se cansar.
-            Efeito: +50% energia; anda dois turnos pra gastar energia em caminhada.`,
+            Efeito: +50% energia; anda dois turnos para gastar energia em caminhada.`,
         },
       ],
       itens: [
@@ -2162,7 +2166,7 @@ window.ASCENSUM = {
         {
           nome: "Conhecimento natural",
           texto: `
-            Sabe tudo sobre as Criaturas do mundo.
+            Sabe tudo sobre as criaturas do mundo.
             Efeito: pode fazer perguntas sobre criaturas para o mestre.`,
         },
       ],
@@ -2181,7 +2185,7 @@ window.ASCENSUM = {
           nome: "Preparação rúnica",
           texto: `
             Consegue criar e moldar uma runa mágica.
-            Efeito: cria uma runa durante a cena e define o que a runa faz; quanto mais complexo a runa maior a chance de falhar e mais mana gasta.`,
+            Efeito: cria uma runa durante a cena e define o que a runa faz; quanto mais complexa a runa, maior a chance de falhar e mais mana gasta.`,
         },
       ],
       itens: [
@@ -2198,14 +2202,14 @@ window.ASCENSUM = {
         {
           nome: "Senso de Aventureiro",
           texto: `
-            Permite o usuário girar 1d20 para que seu senso de aventureiro te diga coisas como:
-            Qual o caminho certo, onde tem tesouros, se tem armadilhas ou não, onde costuma ter monstros e etc.
+            Permite ao usuário girar 1d20 para que seu senso de aventureiro lhe diga coisas como:
+            Qual o caminho certo, onde tem tesouros, se tem armadilhas ou não, onde costuma ter monstros etc.
             11 ou mais: sabe exatamente.
             10 ou menos: não faz ideia.`,
         },
       ],
       itens: [
-        { nome: "Kit de mapas", texto: `Permite anotar todo o trajeto já feito, evitando de se perder.` },
+        { nome: "Kit de mapas", texto: `Permite anotar todo o trajeto já feito, evitando se perder.` },
       ],
     },
   ],
@@ -2218,10 +2222,10 @@ window.ASCENSUM = {
       nome: "Agarrar",
       tipo: "comum",
       texto: `
-        Se aproxima do alvo e agarra ele, o puxando para perto e o imobilizando.
+        Se aproxima do alvo e o agarra, puxando-o para perto e imobilizando-o.
         Custo: 5 energia.
         Efeito: se o alvo for atingido: entra em modo Imobilizado (não pode se mover e fica com -50% da velocidade).
-        Consequências: enquanto estiver segurando o alvo: não pode se defender ou se mover: fica aberto a golpes do alvo.
+        Consequências: enquanto estiver segurando o alvo: não pode se defender ou se mover; fica aberto a golpes do alvo.
         Requisito: 4 de força e defesa.`,
     },
     {
@@ -2229,9 +2233,9 @@ window.ASCENSUM = {
       nome: "Aparar projétil",
       tipo: "comum",
       texto: `
-        Consegue calcular a trajetória de um projétil e bloquear ele ainda no ar.
+        Consegue calcular a trajetória de um projétil e bloqueá-lo ainda no ar.
         Custo: 3 energia.
-        Efeito: bloqueia projetos vindos em sua direção.
+        Efeito: bloqueia projéteis vindos em sua direção.
         Requisitos: 7 de velocidade e 5 de inteligência.`,
     },
     {
@@ -2239,9 +2243,9 @@ window.ASCENSUM = {
       nome: "Arcano astuto",
       tipo: "comum",
       texto: `
-        Consegue preparar e usar magias com velocidade e prática excelente.
+        Consegue preparar e usar magias com velocidade e prática excelentes.
         Custo: 5 energia.
-        Efeito: magias longas tem -1 tempo de preparo; magias comuns se tornam magias rápidas.
+        Efeito: magias longas têm -1 tempo de preparo; magias comuns se tornam magias rápidas.
         Requisitos: 6 de magia.`,
     },
     {
@@ -2265,7 +2269,7 @@ window.ASCENSUM = {
     },
     {
       id: "calculo-genioso",
-      nome: "Cálculo genioso",
+      nome: "Cálculo genial",
       tipo: "comum",
       texto: `
         Consegue prever movimentos ao seu redor e assim agir antes que eles aconteçam.
@@ -2284,10 +2288,10 @@ window.ASCENSUM = {
     },
     {
       id: "contra-ataque",
-      nome: "Contra ataque",
+      nome: "Contra-ataque",
       tipo: "comum",
       texto: `
-        Defende um golpe do inimigo e volta um golpe com mais força.
+        Defende um golpe do inimigo e devolve um golpe com mais força.
         Custo: 5 energia.
         Efeito: +1 no próximo teste de ataque.
         Condição: precisa ter defendido um golpe.
@@ -2317,7 +2321,7 @@ window.ASCENSUM = {
       nome: "Finta",
       tipo: "comum",
       texto: `
-        Finge que vai atacar o oponente e logo depois muda a direção ou tipo do golpe, enganando o inimigo.
+        Finge que vai atacar o oponente e logo depois muda a direção ou o tipo do golpe, enganando o inimigo.
         Custo: 5 energia.
         Efeito: próximo golpe vai ignorar a defesa do alvo.
         Requisitos: 3 em luta e 6 em velocidade ou carisma.`,
@@ -2328,7 +2332,7 @@ window.ASCENSUM = {
       tipo: "comum",
       texto: `
         Troca HP por bônus de dano.
-        Efeito: a cada 5 pontos de HP gasto, ganha +1 dado no próximo golpe.
+        Efeito: a cada 5 pontos de HP gastos, ganha +1 dado no próximo golpe.
         Requisito: ser combatente.`,
     },
     {
@@ -2346,7 +2350,7 @@ window.ASCENSUM = {
       nome: "Galã de novela",
       tipo: "comum",
       texto: `
-        Tem um estilo e charme extremamente atraente.
+        Tem um estilo e charme extremamente atraentes.
         Efeito: +3 em testes de charme e seduzir.
         Requisitos: 11 de carisma.`,
     },
@@ -2389,7 +2393,7 @@ window.ASCENSUM = {
       nome: "Golpe veloz",
       tipo: "comum",
       texto: `
-        Desfere um golpe ágil, priorizando o acerto do que o dano.
+        Desfere um golpe ágil, priorizando o acerto em vez do dano.
         Custo: 5 energia.
         Efeito: -2 força e +2 velocidade durante o golpe, facilitando acertar o oponente.
         Evolução: a cada 5 de energia: -1 força e +1 velocidade; limite: até a força ficar em 0.
@@ -2409,7 +2413,7 @@ window.ASCENSUM = {
       nome: "Investida",
       tipo: "comum",
       texto: `
-        Avança rapidamente em uma direção com toda força.
+        Avança rapidamente em uma direção com toda a força.
         Custo: 15 energia.
         Prazo: 1 turno.
         Efeito: +3 velocidade.
@@ -2422,7 +2426,7 @@ window.ASCENSUM = {
       tipo: "comum",
       texto: `
         Pode identificar geodos naturais e encontrar minérios raros dentro deles.
-        Efeito: sempre que fizer uma vasculha gira 1d20, onde >15 = encontra um geodo; Após abrir o geodo gira 1d100 para ver se tinha um minério ou não.
+        Efeito: sempre que fizer uma vasculha, gira 1d20, onde >15 = encontra um geodo; após abrir o geodo, gira 1d100 para ver se tinha um minério ou não.
         Requisitos: 11 de geologia.`,
     },
     {
@@ -2448,7 +2452,7 @@ window.ASCENSUM = {
       nome: "Passo ágil",
       tipo: "comum",
       texto: `
-        Força as pernas em uma única arrancada com toda força.
+        Força as pernas em uma única arrancada com toda a força.
         Custo: 5 energia.
         Efeito: +3 velocidade (não conta para ataques).
         Prazo: aquele turno.
@@ -2483,14 +2487,14 @@ window.ASCENSUM = {
       tipo: "comum",
       texto: `
         Avança em um combate corpo a corpo e começa a pressionar o alvo, sem espaço para reação.
-        Efeito: inimigo fica sobre pressão (não pode sair do lugar, e se ficar distraído recebe um golpe que ignora 50% da defesa).
+        Efeito: inimigo fica sob pressão (não pode sair do lugar, e se ficar distraído recebe um golpe que ignora 50% da defesa).
         Custo: 10 energia.
         Consequência: se usar outra habilidade que não envolva a pressão constante: a pressão se encerra.
         Requisito: 6 de luta.`,
     },
     {
       id: "quebra-escudo",
-      nome: "Quebra Escudo",
+      nome: "Quebra-escudo",
       tipo: "comum",
       texto: `
         Desfere um golpe pesado na defesa do inimigo.
@@ -2543,8 +2547,8 @@ window.ASCENSUM = {
       nome: "Voz de comando",
       tipo: "comum",
       texto: `
-        Sua voz é firme e imponente, como um general dando ordens a seu soldados.
-        Efeito: aliados motivados ganham +2 em todos os testes; inimigos intimidados perdem -2 em todos os testes.
+        Sua voz é firme e imponente, como um general dando ordens a seus soldados.
+        Efeito: aliados motivados ganham +2 em todos os testes; inimigos intimidados ficam com -2 em todos os testes.
         Requisito: 6 de força e 11 de carisma.`,
     },
     {
@@ -2554,7 +2558,7 @@ window.ASCENSUM = {
       texto: `
         Desfere de cima a baixo um golpe de força colossal.
         Custo: 50 energia.
-        Efeito: próximo golpe causará uma área de impacto destrutivo ao redor; +10 força; Causa metade do dano do golpe em Dano de impacto até 15 metros ao redor.
+        Efeito: próximo golpe causará uma área de impacto destrutivo ao redor; +10 força; causa metade do dano do golpe em dano de impacto até 15 metros ao redor.
         Evolução: a cada 50 de energia: aumenta +3 força e +5 metros.
         Requisito: 26 de força.`,
     },
@@ -2565,7 +2569,7 @@ window.ASCENSUM = {
       texto: `
         Se move rápido como um relâmpago, enxergando tudo em câmera lenta e conseguindo até agir mais rápido que tudo.
         Custo: 70 energia.
-        Efeito: +7 velocidade; +1 ação no turno; Pode fazer esquivas perfeitas.
+        Efeito: +7 velocidade; +1 ação no turno; pode fazer esquivas perfeitas.
         Prazo: aquele turno.
         Requisito: 26 de velocidade.`,
     },
