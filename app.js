@@ -10,6 +10,7 @@
 
   const CHAVE = "ascensum:v1"; // onde tudo fica guardado no navegador
   const TIPO_ARQUIVO = "ficha-ascensum"; // marca dos arquivos exportados
+  const TIPO_CRIATURA = "criatura-ascensum"; // a das criaturas é outra, para nunca se misturarem
 
   // ============================================================ PEÇAS
   const $ = (seletor, raiz = document) => raiz.querySelector(seletor);
@@ -84,7 +85,7 @@
 
   function semDados(titulo, texto) {
     for (const e of $$(".so-com-ficha, .rosto, .acoes, .abre-dados")) e.hidden = true;
-    for (const b of $$("button")) b.disabled = true;
+    for (const b of $$("button, .fichas input")) b.disabled = true;
     const r = $("#recado");
     r.replaceChildren(el("b", {}, titulo), el("p", {}, texto), el("p", {}, "As fichas salvas continuam guardadas neste navegador."));
     r.hidden = false;
@@ -92,14 +93,31 @@
 
   // ============================================================ O QUE FICA GUARDADO
   const mundo = {
+    aba: "personagens", // ou "bestiario"
     fichas: [], // fichas salvas, na ordem da barra
     abertaId: null,
-    rascunho: null, // ficha nova que ainda não foi salva
+    criaturas: [], // as do Bestiário, na ordem em que foram salvas
+    criaturaId: null,
+    andares: [], // andares abertos na lista de criaturas
+    ultimoAndar: 1, // o último que o usuário abriu: a próxima criatura nasce nele
+    rascunho: null, // ficha nova que ainda não foi salva, sempre da aba que está na tela
     relogio: Regras.novoRelogio(),
     historico: [], // avanços que dá para desfazer
     tema: "claro",
   };
-  const aberta = () => mundo.rascunho || mundo.fichas.find((f) => f.id === mundo.abertaId) || null;
+
+  // Em que lugar de "mundo" cada aba guarda a lista dela e qual ficha está aberta.
+  const ABAS = {
+    personagens: { lista: "fichas", aberta: "abertaId" },
+    bestiario: { lista: "criaturas", aberta: "criaturaId" },
+  };
+  const noBestiario = () => mundo.aba === "bestiario";
+  const salvas = () => mundo[ABAS[mundo.aba].lista];
+  const marcarAberta = (id) => { mundo[ABAS[mundo.aba].aberta] = id; };
+  const naTela = () => mundo.rascunho || salvas().find((f) => f.id === mundo[ABAS[mundo.aba].aberta]) || null;
+  // Só existe uma das duas por vez. Assim, nada da página de personagem lê ou grava numa criatura, nem o contrário.
+  const aberta = () => (noBestiario() ? null : naTela());
+  const criatura = () => (noBestiario() ? naTela() : null);
 
   let podeGuardar = true;
   let espera = 0;
@@ -114,10 +132,18 @@
       try { localStorage.setItem(`${CHAVE}:com-defeito`, cru); } catch {}
     }
     if (!lido) return;
-    const ficha = (o) => { try { return Regras.normalizar(o); } catch { return null; } };
-    mundo.fichas = (lido.fichas || []).map(ficha).filter(Boolean);
-    mundo.rascunho = lido.rascunho ? ficha(lido.rascunho) : null;
-    mundo.abertaId = mundo.fichas.some((f) => f.id === lido.abertaId) ? lido.abertaId : mundo.fichas[0]?.id ?? null;
+    const tentar = (normalizar) => (o) => { try { return normalizar(o); } catch { return null; } };
+    const lerFicha = tentar(Regras.normalizar), lerCriatura = tentar(Regras.normalizarCriatura);
+    const achar = (lista, id) => (lista.some((f) => f.id === id) ? id : lista[0]?.id ?? null);
+    mundo.aba = lido.aba === "bestiario" ? "bestiario" : "personagens";
+    mundo.fichas = (lido.fichas || []).map(lerFicha).filter(Boolean);
+    mundo.abertaId = achar(mundo.fichas, lido.abertaId);
+    // dados de antes do Bestiário não têm esta lista: fica a que já está aqui
+    if (Array.isArray(lido.criaturas)) mundo.criaturas = lido.criaturas.map(lerCriatura).filter(Boolean);
+    mundo.criaturaId = achar(mundo.criaturas, lido.criaturaId);
+    mundo.andares = Array.isArray(lido.andares) ? lido.andares : [];
+    mundo.ultimoAndar = Regras.andar(lido.ultimoAndar);
+    mundo.rascunho = lido.rascunho ? (noBestiario() ? lerCriatura : lerFicha)(lido.rascunho) : null;
     mundo.tema = lido.tema === "escuro" ? "escuro" : "claro";
     const { turno, horario } = lido.relogio || {};
     if (turno >= 1 && turno <= C.regras.turnosPorHorario && C.regras.horarios[horario]) mundo.relogio = { turno, horario };
@@ -136,9 +162,10 @@
     espera = setTimeout(guardarAgora, 150);
   }
 
-  // Toda mudança na ficha aberta passa por aqui.
-  function mudar(fazer, { refazer = false } = {}) {
-    const f = aberta();
+  // Toda mudança na ficha aberta passa por aqui: personagem em mudar(), criatura em mudarCriatura().
+  const mudar = (fazer, opcoes) => mudarFicha(aberta(), fazer, opcoes);
+  const mudarCriatura = (fazer, opcoes) => mudarFicha(criatura(), fazer, opcoes);
+  function mudarFicha(f, fazer, { refazer = false } = {}) {
     if (!f) return;
     fazer(f);
     if (refazer) desenharFicha();
@@ -269,15 +296,18 @@
 
   // ============================================================ CAMPOS DE TEXTO
   // Todo campo com data-campo="arma.nome" lê e grava direto naquele lugar da ficha.
-  $("#principal").addEventListener("input", (e) => {
-    const onde = e.target.dataset.campo;
-    if (e.target.tagName === "TEXTAREA") ajustarAltura(e.target);
-    if (!onde) return;
-    const [a, b] = onde.split(".");
-    mudar((f) => { if (b) f[a][b] = e.target.value; else f[a] = e.target.value; });
-  });
-  function atualizarCampos(f) {
-    for (const c of $$("[data-campo]")) {
+  // Cada página (#personagem ou #criatura) só mexe nos campos que estão dentro dela.
+  function ligarCampos(pagina, gravar) {
+    $(pagina).addEventListener("input", (e) => {
+      const onde = e.target.dataset.campo;
+      if (e.target.tagName === "TEXTAREA") ajustarAltura(e.target);
+      if (!onde) return;
+      const [a, b] = onde.split(".");
+      gravar((f) => { if (b) f[a][b] = e.target.value; else f[a] = e.target.value; });
+    });
+  }
+  function atualizarCampos(pagina, f) {
+    for (const c of $$("[data-campo]", $(pagina))) {
       const [a, b] = c.dataset.campo.split(".");
       const valor = b ? f[a][b] : f[a];
       if (c.value !== valor && c !== document.activeElement) c.value = valor;
@@ -293,18 +323,29 @@
     return [raca && (semi ? `${raca.nome} (${semi.nome})` : raca.nome), C.classe(f.classe)?.nome, C.profissao(f.profissao)?.nome].filter(Boolean);
   }
 
+  function rostoDePersonagem(f) {
+    if (!f) return { titulo: "Toda história começa com um nome" };
+    const jogador = f.jogador.trim() ? `Jogador: ${f.jogador.trim()}` : "";
+    return { acima: "A história de", titulo: f.nome.trim() || "alguém sem nome", abaixo: [resumoDe(f).join(", "), jogador].filter(Boolean).join(". ") };
+  }
+  function rostoDeCriatura(c) {
+    if (!c) return { titulo: "O Bestiário ainda está vazio" };
+    const abaixo = [c.categoria.trim(), c.tamanho, c.ameaca && `ameaça ${c.ameaca}`].filter(Boolean).join(", ");
+    return { acima: `Criatura do andar ${c.andar}`, titulo: nomeDe(c), abaixo };
+  }
+
   function atualizarRosto(f) {
+    const { acima = "", titulo, abaixo = "" } = noBestiario() ? rostoDeCriatura(f) : rostoDePersonagem(f);
     $("#antetitulo").hidden = !f;
-    $("#titulo").textContent = f ? f.nome.trim() || "alguém sem nome" : "Toda história começa com um nome";
-    const resumo = f ? resumoDe(f).join(", ") : "";
-    const jogador = f?.jogador.trim() ? `Jogador: ${f.jogador.trim()}` : "";
-    $("#subtitulo").textContent = [resumo, jogador].filter(Boolean).join(". ");
+    $("#antetitulo").textContent = acima;
+    $("#titulo").textContent = titulo;
+    $("#subtitulo").textContent = abaixo;
     document.title = f?.nome.trim() ? `${f.nome.trim()} | Ascensum` : "Fichas do Ascensum";
     const salva = !!f && f !== mundo.rascunho;
     $("#selo").classList.toggle("sem", !salva);
     $("#estado").textContent = salva
       ? "Ficha salva. As mudanças são guardadas sozinhas."
-      : "Rascunho: toque em Salvar para colocar na barra de fichas.";
+      : `Rascunho: toque em Salvar para colocar ${noBestiario() ? "no Bestiário" : "na barra de fichas"}.`;
   }
 
   // ============================================================ I. INFORMAÇÕES
@@ -640,6 +681,111 @@
   function atualizarMoedas(f) {
     contadores.forEach((c) => c.atualizar());
     $("#em-cobre").textContent = `Tudo somado vale ${numero(Regras.emCobre(f))} de cobre.`;
+  }
+
+  // ============================================================ FICHA DA CRIATURA
+  const barrasCriatura = {};
+  const valoresCriatura = [];
+
+  function montarEscolhasCriatura() {
+    const { andares, tamanhos, ameacas } = C.regras.criaturas;
+    const encher = (campo, lista) => $(campo).append(...lista.map((v) => el("option", { value: v }, String(v))));
+    encher("#c-andar", Array.from({ length: andares }, (_, i) => i + 1));
+    encher("#c-tamanho", tamanhos);
+    encher("#c-ameaca", ameacas);
+    $("#c-andar").addEventListener("change", (e) => mudarCriatura((c) => { c.andar = Regras.andar(e.target.value); }));
+  }
+
+  // Igual às barras de personagem, mas o máximo parte da base, digitada ali mesmo.
+  function montarBarrasCriatura() {
+    $("#c-barras").append(...Regras.BARRAS_CRIATURA.map(({ id, nome }) => {
+      const mexer = (d) => mudarCriatura((c) => Regras.definirAtualCriatura(c, id, Regras.atualCriatura(c, id) + d));
+      const atual = campoNumero({
+        rotulo: `${nome} atual`, min: 0,
+        ler: () => { const c = criatura(); return c && Regras.atualCriatura(c, id); },
+        gravar: (n) => mudarCriatura((c) => Regras.definirAtualCriatura(c, id, n)),
+      });
+      const base = campoNumero({
+        rotulo: `Base de ${nome}`,
+        ler: () => criatura()?.base[id],
+        gravar: (n) => mudarCriatura((c) => { c.base[id] = n; }),
+      });
+      const max = el("b"), cheio = el("i"), conta = el("p", { className: "nota" });
+      barrasCriatura[id] = { atual, base, max, cheio, conta };
+      return el("div", { className: "barra", "data-barra": id },
+        el("div", { className: "barra-topo" }, el("span", { className: "barra-nome" }, nome), el("div", { className: "barra-valor" }, atual, el("span", {}, "de"), max)),
+        el("div", { className: "trilho" }, cheio),
+        el("div", { className: "barra-mexer" }, el("label", { className: "barra-base" }, "Base", base), quantia({ rotulo: nome, aplicar: mexer })),
+        conta);
+    }));
+  }
+
+  function montarValoresCriatura() {
+    for (const [caixa, lista] of [["#c-atributos", C.criatura.atributos], ["#c-pericias", C.criatura.pericias]]) {
+      $(caixa).append(...lista.map(({ id, nome }) => {
+        const valor = passo({
+          rotulo: nome,
+          ler: () => criatura()?.valores[id] || 0,
+          gravar: (n) => mudarCriatura((c) => { if (n) c.valores[id] = n; else delete c.valores[id]; }),
+        });
+        valoresCriatura.push(valor);
+        return el("li", { className: "valor" }, el("div", { className: "valor-nome" }, nome), valor.no);
+      }));
+    }
+  }
+
+  function atualizarCriatura(c) {
+    atualizarCampos("#criatura", c);
+    $("#c-andar").value = c.andar;
+    const maximos = Regras.maximosCriatura(c);
+    for (const { id } of Regras.BARRAS_CRIATURA) {
+      const b = barrasCriatura[id], { max, partes, minimo } = maximos[id];
+      b.atual.atualizar();
+      b.base.atualizar();
+      b.max.textContent = numero(max);
+      b.cheio.style.width = `${max ? (Regras.atualCriatura(c, id) / max) * 100 : 0}%`;
+      b.conta.textContent = `Máximo: ${[`${numero(c.base[id]).replace("-", "−")} de base`, ...partes.map((p) => `${sinal(p.valor)} de ${p.nome}`)].join(", ")}.${minimo === null ? "" : ` Nunca fica abaixo de ${numero(minimo)}.`}`;
+    }
+    valoresCriatura.forEach((v) => v.atualizar());
+  }
+
+  // ---------- ataques, habilidades e loots
+  const ROTULOS = { nome: "Nome", dano: "Dano", efeito: "Efeito", quantidade: "Quantidade dropada", descricao: "Descrição" };
+  const SLOT = {
+    ataques: { nome: "ataque", vazio: "Nenhum ataque ainda." },
+    habilidades: { nome: "habilidade", vazio: "Nenhuma habilidade ainda." },
+    loots: { nome: "loot", vazio: "Nenhum loot ainda." },
+  };
+
+  function desenharSlots(c, tipo) {
+    const caixa = $(`#c-lista-${tipo}`);
+    redesenhar(caixa, c[tipo].length ? c[tipo].map((slot) => cartaoSlot(tipo, slot)) : [el("li", { className: "nota" }, SLOT[tipo].vazio)]);
+    $$("textarea", caixa).forEach(ajustarAltura);
+  }
+
+  function cartaoSlot(tipo, slot) {
+    const campos = Regras.SLOTS[tipo].map((campo) => {
+      const gravar = (e) => mudarCriatura((c) => { c[tipo].find((s) => s.id === slot.id)[campo] = e.target.value; });
+      const props = { className: "campo", value: slot[campo], autocomplete: "off", oninput: gravar };
+      const cresce = campo === "efeito" || campo === "descricao"; // texto comprido
+      return el("label", { className: `slot-${campo}` }, ROTULOS[campo], cresce ? el("textarea", { ...props, rows: 1 }) : el("input", props));
+    });
+    return el("li", { className: `slot ${tipo}` }, campos,
+      el("button", { type: "button", className: "bt so-icone slot-fora", "aria-label": `Remover ${slot.nome || SLOT[tipo].nome}`, onclick: () => removerSlot(tipo, slot) }, desenho("i-apagar")));
+  }
+
+  function novoSlot(tipo) {
+    mudarCriatura((c) => { c[tipo].push(Regras.novoSlot(tipo)); }, { refazer: true });
+    $(`#c-lista-${tipo} .slot:last-child input`).focus();
+  }
+
+  // Slot em branco sai na hora. Se tem algo escrito, pergunta antes.
+  async function removerSlot(tipo, slot) {
+    if (Regras.SLOTS[tipo].some((campo) => slot[campo].trim())) {
+      const r = await perguntar({ titulo: `Remover ${slot.nome.trim() || SLOT[tipo].nome}?`, corpo: [el("p", {}, "O que está escrito será perdido.")], sim: "Remover", perigo: true });
+      if (r !== "sim") return;
+    }
+    mudarCriatura((c) => { c[tipo] = c[tipo].filter((s) => s.id !== slot.id); }, { refazer: true });
   }
 
   // ============================================================ JANELA EM FORMA DE LIVRO
@@ -986,31 +1132,84 @@
 
   // ============================================================ FICHAS SALVAS
   let listaDesenhada = "";
+  const recolhidos = new Set(); // andares que o usuário fechou no meio de uma pesquisa
+
+  const pesquisa = () => $(`#pesquisa-${mundo.aba}`).value.trim(); // cada aba tem o seu campo
 
   function desenharLista() {
-    const f = aberta();
-    const retrato = JSON.stringify([f?.id, mundo.fichas.map((x) => [x.id, x.nome, x.cadeado, x.raca, x.semirraca, x.classe])]);
+    const f = naTela(), procura = pesquisa();
+    const retrato = JSON.stringify([mundo.aba, procura, f?.id, noBestiario()
+      ? [mundo.andares, [...recolhidos], mundo.criaturas.map((c) => [c.id, c.nome, c.andar, c.categoria, c.ameaca])]
+      : mundo.fichas.map((x) => [x.id, x.nome, x.cadeado, x.raca, x.semirraca, x.classe])]);
     if (retrato === listaDesenhada) return;
     listaDesenhada = retrato;
-    redesenhar($("#lista-fichas"), mundo.fichas.length ? mundo.fichas.map((x) => {
-      const raca = C.raca(x.raca), classe = C.classe(x.classe);
-      const eAberta = x === f;
-      return el("li", { className: `marcador ${eAberta ? "aberto" : ""}`, "data-grupo": raca && Regras.idDe(raca.grupo) },
-        el("button", { type: "button", className: "marcador-nome", "data-foco": `abrir-${x.id}`, "aria-current": eAberta ? "true" : null, onclick: () => abrirFicha(x.id) },
-          el("b", {}, nomeDe(x)), (raca || classe) && el("small", {}, [raca?.nome, classe?.nome].filter(Boolean).join(", "))),
-        el("button", {
-          type: "button", className: "marcador-cadeado", "data-foco": `cadeado-${x.id}`,
-          "aria-pressed": String(x.cadeado), "aria-label": `Cadeado de ${nomeDe(x)}`,
-          title: x.cadeado ? "Travada: não perde fome nem sede" : "Destravada: perde fome e sede com o tempo",
-          onclick: () => {
-            x.cadeado = !x.cadeado;
-            desenharLista();
-            guardar();
-            avisar(x.cadeado ? `${nomeDe(x)} não perde fome nem sede.` : `${nomeDe(x)} volta a perder fome e sede.`);
-          },
-        }, desenho(x.cadeado ? "i-fechado" : "i-aberto")));
-    }) : [el("li", { className: "sem-fichas" }, "Nenhuma ainda. As fichas que você salvar aparecem aqui.")]);
-    $("#nota-cadeado").hidden = !mundo.fichas.length;
+
+    const termos = Regras.semAcento(procura).split(/\s+/).filter(Boolean);
+    const serve = (x) => { const nome = Regras.semAcento(nomeDe(x)); return termos.every((t) => nome.includes(t)); };
+    const achadas = salvas().filter(serve);
+    const frase = (texto) => [el("li", { className: "sem-fichas" }, texto)];
+    redesenhar($("#lista-fichas"),
+      procura && !achadas.length ? frase(`Nada encontrado para “${procura}”.`)
+      : noBestiario() ? gruposPorAndar(achadas, f, !!procura)
+      : achadas.length ? achadas.map((x) => fitaDePersonagem(x, x === f))
+      : frase("Nenhuma ainda. As fichas que você salvar aparecem aqui."));
+    $("#nota-cadeado").hidden = noBestiario() || !mundo.fichas.length;
+  }
+
+  function fitaDePersonagem(x, eAberta) {
+    const raca = C.raca(x.raca), classe = C.classe(x.classe);
+    return el("li", { className: `marcador ${eAberta ? "aberto" : ""}`, "data-grupo": raca && Regras.idDe(raca.grupo) },
+      el("button", { type: "button", className: "marcador-nome", "data-foco": `abrir-${x.id}`, "aria-current": eAberta ? "true" : null, onclick: () => abrirFicha(x.id) },
+        el("b", {}, nomeDe(x)), (raca || classe) && el("small", {}, [raca?.nome, classe?.nome].filter(Boolean).join(", "))),
+      el("button", {
+        type: "button", className: "marcador-cadeado", "data-foco": `cadeado-${x.id}`,
+        "aria-pressed": String(x.cadeado), "aria-label": `Cadeado de ${nomeDe(x)}`,
+        title: x.cadeado ? "Travada: não perde fome nem sede" : "Destravada: perde fome e sede com o tempo",
+        onclick: () => {
+          x.cadeado = !x.cadeado;
+          desenharLista();
+          guardar();
+          avisar(x.cadeado ? `${nomeDe(x)} não perde fome nem sede.` : `${nomeDe(x)} volta a perder fome e sede.`);
+        },
+      }, desenho(x.cadeado ? "i-fechado" : "i-aberto")));
+  }
+
+  function fitaDeCriatura(c, eAberta) {
+    return el("li", { className: `marcador criatura ${eAberta ? "aberto" : ""}` },
+      el("button", { type: "button", className: "marcador-nome", "data-foco": `abrir-${c.id}`, "aria-current": eAberta ? "true" : null, onclick: () => abrirFicha(c.id) },
+        el("b", {}, nomeDe(c)), c.categoria.trim() && el("small", {}, c.categoria.trim()),
+        c.ameaca && el("span", { className: "marcador-ameaca", title: `Ameaça ${c.ameaca}` }, el("span", { className: "so-leitor" }, "Ameaça "), c.ameaca)));
+  }
+
+  // Um grupo por andar, mesmo vazio. Na pesquisa, só os andares com resultado, já abertos.
+  function gruposPorAndar(criaturas, f, procurando) {
+    const andares = Array.from({ length: C.regras.criaturas.andares }, (_, i) => i + 1);
+    return andares.map((andar) => ({ andar, daqui: criaturas.filter((c) => c.andar === andar) }))
+      .filter(({ daqui }) => !procurando || daqui.length)
+      .map(({ andar, daqui }) => {
+        const aberto = procurando ? !recolhidos.has(andar) : mundo.andares.includes(andar);
+        return el("li", { className: `andar ${daqui.includes(f) ? "atual" : ""}` },
+          el("button", {
+            type: "button", className: "andar-nome", "data-foco": `andar-${andar}`, "aria-expanded": String(aberto),
+            "aria-label": `Andar ${andar}, ${plural(daqui.length, "criatura", "criaturas")}`,
+            onclick: () => abrirOuFecharAndar(andar, !aberto),
+          }, desenho("i-voltar"), el("span", {}, `Andar ${andar}`), el("b", {}, numero(daqui.length))),
+          aberto && el("ul", {}, daqui.length ? daqui.map((c) => fitaDeCriatura(c, c === f)) : el("li", { className: "sem-fichas" }, "Nenhuma criatura neste andar.")));
+      });
+  }
+
+  // Durante a pesquisa, abrir e fechar vale só para ela: ao limpar o campo, a lista volta como estava.
+  function abrirOuFecharAndar(andar, abre) {
+    if (pesquisa()) { if (abre) recolhidos.delete(andar); else recolhidos.add(andar); }
+    else mundo.andares = abre ? [...mundo.andares, andar] : mundo.andares.filter((n) => n !== andar);
+    if (abre) mundo.ultimoAndar = andar;
+    desenharLista();
+    guardar();
+  }
+
+  function pesquisar() {
+    recolhidos.clear();
+    desenharLista();
   }
 
   function mostrarLista(abre) {
@@ -1019,7 +1218,12 @@
     if (abre) $("#nova").focus();
   }
 
-  const emBranco = (f) => JSON.stringify({ ...f, id: 0 }) === JSON.stringify({ ...Regras.novaFicha(), id: 0 });
+  // A criatura já nasce num andar, então ele não conta como algo preenchido.
+  const emBranco = (f) => {
+    const nova = noBestiario() ? Regras.novaCriatura(f.andar) : Regras.novaFicha();
+    return JSON.stringify({ ...f, id: 0 }) === JSON.stringify({ ...nova, id: 0 });
+  };
+  const campoDoNome = () => $(noBestiario() ? "#c-nome" : "#nome");
 
   // Antes de sair de um rascunho, pergunta o que fazer com ele. false = ficar nele.
   async function resolverRascunho() {
@@ -1032,7 +1236,7 @@
         sim: "Salvar", outro: "Descartar", nao: "Continuar nela",
       });
       if (r === "nao") return false;
-      if (r === "sim") { mundo.fichas.push(f); mundo.abertaId = f.id; }
+      if (r === "sim") { salvas().push(f); marcarAberta(f.id); }
     }
     mundo.rascunho = null;
     return true;
@@ -1048,30 +1252,37 @@
 
   async function abrirFicha(id) {
     mostrarLista(false);
-    if (aberta()?.id === id || !(await resolverRascunho())) return;
-    mundo.abertaId = id;
+    if (naTela()?.id === id || !(await resolverRascunho())) return;
+    marcarAberta(id);
+    trocarFicha();
+  }
+
+  // Cada aba volta para a ficha que estava aberta nela.
+  async function trocarAba(aba) {
+    if (mundo.aba === aba || !(await resolverRascunho())) return;
+    mundo.aba = aba;
     trocarFicha();
   }
 
   async function criarFicha() {
     mostrarLista(false);
     if (!(await resolverRascunho())) return;
-    mundo.rascunho = Regras.novaFicha();
+    mundo.rascunho = noBestiario() ? Regras.novaCriatura(mundo.ultimoAndar) : Regras.novaFicha();
     trocarFicha();
-    $("#nome").focus({ preventScroll: true });
+    campoDoNome().focus({ preventScroll: true });
   }
 
   // ============================================================ AÇÕES
   function salvar() {
-    const f = aberta();
+    const f = naTela();
     if (!f.nome.trim()) {
-      $("#nome").focus();
-      return avisar("Escreva o nome do personagem para salvar.");
+      campoDoNome().focus();
+      return avisar(`Escreva o nome ${noBestiario() ? "da criatura" : "do personagem"} para salvar.`);
     }
     if (f === mundo.rascunho) {
-      mundo.fichas.push(f);
+      salvas().push(f);
       mundo.rascunho = null;
-      mundo.abertaId = f.id;
+      marcarAberta(f.id);
     }
     if (!guardarAgora()) return avisar("Este navegador não deixou salvar. Use Exportar.");
     desenharLista();
@@ -1080,14 +1291,14 @@
     selo.classList.remove("carimbar");
     void selo.getBoundingClientRect(); // reinicia a animação
     selo.classList.add("carimbar");
-    avisar(`A ficha de ${f.nome.trim()} está salva neste navegador.`);
+    avisar(`A ficha de ${f.nome.trim()} está salva ${noBestiario() ? `no andar ${f.andar}` : "neste navegador"}.`);
   }
 
   function exportar() {
-    const f = aberta();
-    const conteudo = JSON.stringify({ arquivo: TIPO_ARQUIVO, versao: 1, ficha: f }, null, 2);
+    const f = naTela();
+    const dados = noBestiario() ? { arquivo: TIPO_CRIATURA, versao: 1, criatura: f } : { arquivo: TIPO_ARQUIVO, versao: 1, ficha: f };
     const nome = nomeDe(f).replace(/[\\/:*?"<>|]+/g, " ").trim();
-    const link = el("a", { href: URL.createObjectURL(new Blob([conteudo], { type: "application/json" })), download: `${nome} - Ascensum.json` });
+    const link = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" })), download: `${nome} - ${noBestiario() ? "Bestiário" : "Ascensum"}.json` });
     document.body.append(link);
     link.click();
     link.remove();
@@ -1095,14 +1306,20 @@
     avisar("Arquivo da ficha gerado. Abra em outro aparelho com Importar.");
   }
 
+  // A marca do arquivo diz para qual aba ele vai. Sem uma das duas, é recusado.
+  function lerArquivo(texto) {
+    const lido = JSON.parse(texto);
+    if (lido.arquivo === TIPO_ARQUIVO) return { aba: "personagens", f: Regras.normalizar(lido.ficha) };
+    if (lido.arquivo === TIPO_CRIATURA) return { aba: "bestiario", f: Regras.normalizarCriatura(lido.criatura) };
+    throw new Error("outro tipo de arquivo");
+  }
+
   async function importar(arquivos) {
     // lê tudo antes de mexer em algo: um arquivo errado não pode custar o rascunho
     const lidas = [], ruins = [];
     for (const arquivo of arquivos) {
       try {
-        const lido = JSON.parse(await arquivo.text());
-        if (lido.arquivo !== TIPO_ARQUIVO) throw new Error("outro tipo de arquivo");
-        lidas.push(Regras.normalizar(lido.ficha));
+        lidas.push(lerArquivo(await arquivo.text()));
       } catch {
         ruins.push(arquivo.name);
       }
@@ -1111,8 +1328,9 @@
     if (!lidas.length) return recusadas && avisar(recusadas);
     if (!(await resolverRascunho())) return;
     let ultima = null, quantas = 0;
-    for (const f of lidas) {
-      const i = mundo.fichas.findIndex((x) => x.id === f.id);
+    for (const { aba, f } of lidas) {
+      const { lista } = ABAS[aba];
+      const i = mundo[lista].findIndex((x) => x.id === f.id);
       if (i >= 0) {
         const r = await perguntar({
           titulo: `${nomeDe(f)} já está neste navegador`,
@@ -1120,33 +1338,37 @@
           sim: "Trocar", outro: "Ficar com as duas",
         });
         if (r === "nao") continue;
-        if (r === "sim") mundo.fichas[i] = f;
-        else { f.id = Regras.novoId("f"); mundo.fichas.push(f); }
-      } else mundo.fichas.push(f);
+        if (r === "sim") mundo[lista][i] = f;
+        else { f.id = Regras.novoId(aba === "bestiario" ? "c" : "f"); mundo[lista].push(f); }
+      } else mundo[lista].push(f);
+      mundo.aba = aba;
+      marcarAberta(f.id);
       ultima = f;
       quantas++;
     }
-    if (ultima) mundo.abertaId = ultima.id;
     trocarFicha();
-    const entraram = quantas === 1 ? `${nomeDe(ultima)} entrou nas fichas salvas.` : quantas ? `${quantas} fichas importadas.` : "";
+    const entraram = quantas === 1 ? `${nomeDe(ultima)} entrou ${noBestiario() ? `no andar ${ultima.andar} do Bestiário` : "nas fichas salvas"}.` : quantas ? `${quantas} fichas importadas.` : "";
     if (entraram || recusadas) avisar([entraram, recusadas].filter(Boolean).join(" "));
   }
 
   async function limpar() {
-    const f = aberta();
+    const f = naTela();
     const r = await perguntar({
       titulo: `Limpar a ficha de ${nomeDe(f)}?`,
-      corpo: [el("p", {}, "Raça, classe, profissão, pontos, inventário, habilidades, moedas e XP voltam ao início. Ficam só os nomes do personagem e do jogador."), el("p", {}, "Não dá para desfazer.")],
+      corpo: [el("p", {}, noBestiario()
+        ? "Categoria, tamanho, ameaça, status, atributos, perícias, ataques, habilidades e loots voltam ao início. Ficam só o nome e o andar."
+        : "Raça, classe, profissão, pontos, inventário, habilidades, moedas e XP voltam ao início. Ficam só os nomes do personagem e do jogador."), el("p", {}, "Não dá para desfazer.")],
       sim: "Limpar ficha", perigo: true,
     });
     if (r !== "sim") return;
-    Object.assign(f, Regras.novaFicha(), { id: f.id, nome: f.nome, jogador: f.jogador, cadeado: f.cadeado });
+    if (noBestiario()) Object.assign(f, Regras.novaCriatura(f.andar), { id: f.id, nome: f.nome });
+    else Object.assign(f, Regras.novaFicha(), { id: f.id, nome: f.nome, jogador: f.jogador, cadeado: f.cadeado });
     trocarFicha();
     avisar("Ficha limpa.");
   }
 
   async function apagar() {
-    const f = aberta();
+    const f = naTela();
     const rascunho = f === mundo.rascunho;
     const r = await perguntar({
       titulo: rascunho ? "Descartar este rascunho?" : `Apagar a ficha de ${nomeDe(f)}?`,
@@ -1156,9 +1378,11 @@
     if (r !== "sim") return;
     if (rascunho) mundo.rascunho = null;
     else {
-      const i = mundo.fichas.indexOf(f);
-      mundo.fichas.splice(i, 1);
-      mundo.abertaId = (mundo.fichas[i] || mundo.fichas[i - 1])?.id ?? null;
+      // abre a vizinha na barra, onde as criaturas aparecem por andar
+      const naBarra = noBestiario() ? [...mundo.criaturas].sort((a, b) => a.andar - b.andar) : mundo.fichas;
+      const i = naBarra.findIndex((x) => x.id === f.id);
+      marcarAberta((naBarra[i + 1] || naBarra[i - 1])?.id ?? null);
+      mundo[ABAS[mundo.aba].lista] = salvas().filter((x) => x.id !== f.id);
     }
     trocarFicha();
     avisar(rascunho ? "Rascunho descartado." : `A ficha de ${nomeDe(f)} foi apagada.`);
@@ -1175,11 +1399,12 @@
   // ============================================================ DESENHAR
   // Números e textos que mudam a cada toque.
   function atualizar() {
-    const f = aberta();
+    const f = naTela();
     desenharLista();
     atualizarRosto(f);
     if (!f) return;
-    atualizarCampos(f);
+    if (noBestiario()) return atualizarCriatura(f);
+    atualizarCampos("#personagem", f);
     atualizarEscolhidos(f);
     atualizarBarras(f);
     atualizarValores(f);
@@ -1189,16 +1414,24 @@
   }
   // Além dos números, as listas que ganham ou perdem linhas.
   function desenharFicha() {
-    const f = aberta();
-    desenharEscolhas(f);
-    desenharBonus(f);
-    desenharItens(f);
-    desenharHabilidades(f);
+    const f = naTela();
+    if (noBestiario()) {
+      for (const tipo of Object.keys(Regras.SLOTS)) desenharSlots(f, tipo);
+    } else {
+      desenharEscolhas(f);
+      desenharBonus(f);
+      desenharItens(f);
+      desenharHabilidades(f);
+    }
     atualizar();
   }
   function desenharTudo() {
-    const f = aberta();
-    for (const e of $$(".so-com-ficha")) e.hidden = !f;
+    const f = naTela();
+    for (const e of $$(".so-com-ficha, [data-aba]")) {
+      const deOutraAba = "aba" in e.dataset && e.dataset.aba !== mundo.aba;
+      e.hidden = deOutraAba || (e.classList.contains("so-com-ficha") && !f);
+    }
+    for (const aba of Object.keys(ABAS)) $(`#aba-${aba}`).setAttribute("aria-pressed", String(aba === mundo.aba));
     $("#vazio").hidden = !!f;
     desenharTempo();
     if (f) desenharFicha();
@@ -1210,12 +1443,18 @@
   montarBarras();
   montarValores();
   montarMoedas();
+  montarEscolhasCriatura();
+  montarBarrasCriatura();
+  montarValoresCriatura();
+  ligarCampos("#personagem", mudar);
+  ligarCampos("#criatura", mudarCriatura);
   $("#inv-extra").append(espacoExtra.no);
   $("#poder-nivel").append(nivelPoder.no);
   $("#dados-girar label").after(quantidade.no);
 
   const aoTocar = {
     avancar, desfazer, hora: acertarHora,
+    "aba-personagens": () => trocarAba("personagens"), "aba-bestiario": () => trocarAba("bestiario"),
     nova: criarFicha, "vazio-nova": criarFicha,
     "abre-fichas": () => mostrarLista(true), "fecha-fichas": () => mostrarLista(false), cortina: () => mostrarLista(false),
     salvar, exportar, limpar, apagar,
@@ -1223,9 +1462,11 @@
     tema: () => { mundo.tema = mundo.tema === "escuro" ? "claro" : "escuro"; aplicarTema(); guardar(); },
     "ver-raca": () => abrirRaca(), "ver-semirraca": () => abrirRaca("#semirracas"), "ver-classe": abrirClasse, "ver-profissao": abrirProfissao,
     "novo-item": novoItem, "itens-base": pegarItensBase,
+    "novo-ataque": () => novoSlot("ataques"), "nova-habilidade": () => novoSlot("habilidades"), "novo-loot": () => novoSlot("loots"),
     "abre-dados": () => mostrarDados(true), "fecha-dados": () => mostrarDados(false),
   };
   for (const [id, fazer] of Object.entries(aoTocar)) $(`#${id}`).addEventListener("click", () => fazer());
+  for (const aba of Object.keys(ABAS)) $(`#pesquisa-${aba}`).addEventListener("input", pesquisar);
   $("#arquivo").addEventListener("change", async (e) => { const arquivos = [...e.target.files]; e.target.value = ""; await importar(arquivos); });
   $("#dados-girar").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1248,24 +1489,25 @@
   // Cada aba continua na ficha e no rascunho que já estavam abertos nela.
   addEventListener("storage", (e) => {
     if (e.key !== CHAVE || !e.newValue) return;
-    const { rascunho, abertaId } = mundo;
+    const { aba, abertaId, criaturaId, andares, ultimoAndar, rascunho } = mundo;
     ler();
-    mundo.rascunho = rascunho;
+    Object.assign(mundo, { aba, andares, ultimoAndar, rascunho });
     if (mundo.fichas.some((f) => f.id === abertaId)) mundo.abertaId = abertaId;
+    if (mundo.criaturas.some((c) => c.id === criaturaId)) mundo.criaturaId = criaturaId;
     aplicarTema();
     desenharTudo();
   });
   // Navegador sem caixas de texto que crescem sozinhas: refaz a altura ao girar o celular.
   addEventListener("resize", () => $$("textarea").forEach(ajustarAltura));
 
-  // O índice do alto acompanha o capítulo que está na tela.
-  const indice = $(".atalhos");
-  const capitulos = $$("a", indice).map((link) => ({ link, capitulo: $(link.hash) }));
+  // O índice do alto acompanha o capítulo que está na tela. Personagem e criatura têm cada um o seu.
+  const indices = $$(".atalhos").map((indice) => ({ indice, capitulos: $$("a", indice).map((link) => ({ link, capitulo: $(link.hash) })) }));
   let aqui, quadro = 0;
   function acompanhar() {
     quadro = 0;
+    const { indice, capitulos } = indices.find((x) => x.indice.dataset.aba === mundo.aba);
     const noFim = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
-    const vistos = noFim ? capitulos : capitulos.filter((c) => c.capitulo.getBoundingClientRect().top < innerHeight * 0.3);
+    const vistos = indice.hidden ? [] : noFim ? capitulos : capitulos.filter((c) => c.capitulo.getBoundingClientRect().top < innerHeight * 0.3);
     const link = vistos.at(-1)?.link;
     if (link === aqui) return;
     aqui?.classList.remove("aqui");

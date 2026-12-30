@@ -47,6 +47,28 @@ window.ASCENSUM = {
     horarios: ["Madrugada", "Manhã", "Tarde", "Noite"],
     perdaPorTurno: 1,
     perdaPorHorario: 3,
+
+    // Bestiário. Estes números são só das criaturas: mudar aqui não mexe nos
+    // personagens, e mudar os dos personagens não mexe nas criaturas.
+    criaturas: {
+      // Máximo de cada status = base digitada na ficha + (atributo ou perícia × número)
+      // "minimo": o máximo não fica abaixo dele.
+      barras: {
+        vida: { soma: { "Defesa": 3, "Fortitude": 3 }, minimo: 1 },
+        energia: { soma: { "Stamina": 3, "Atletismo": 3 }, minimo: 0 },
+        mana: { soma: { "Magia": 5 }, minimo: 0 },
+      },
+      andares: 10,
+      // As criaturas salvas guardam a palavra escolhida. Se você trocar uma delas
+      // aqui, escolha de novo nas criaturas que usavam a antiga.
+      tamanhos: ["Minúsculo", "Pequeno", "Médio", "Grande", "Colosso"],
+      ameacas: ["E", "D", "C", "B", "A", "S"],
+      // Os atributos são os mesmos dos personagens; das perícias, só estas.
+      pericias: [
+        "Acrobacia", "Atletismo", "Atuação", "Fortitude", "Furtividade", "Intimidação",
+        "Intuição", "Luta", "Percepção", "Persuasão", "Pontaria",
+      ],
+    },
   },
 
   atributos: ["Força", "Velocidade", "Defesa", "Stamina", "Inteligência", "Carisma", "Magia"],

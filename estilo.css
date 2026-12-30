@@ -85,7 +85,7 @@
 }
 
 /* barras de status: iguais nos dois temas */
-[data-barra="hp"] { --cor: #B5443C; }
+:is([data-barra="hp"], [data-barra="vida"]) { --cor: #B5443C; }
 [data-barra="energia"] { --cor: #C98A1B; }
 [data-barra="mana"] { --cor: #4A6FB0; }
 [data-barra="fome"] { --cor: #A8642A; }
@@ -226,7 +226,25 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; width: 15
 .marcador-cadeado { display: grid; place-items: center; width: 46px; height: 100%; min-height: 52px; padding: 0; opacity: .72; }
 .marcador-cadeado[aria-pressed="true"] { opacity: 1; }
 .marcador-cadeado .icone { width: 21px; height: 21px; }
-.sem-fichas { padding: 6px 16px 6px 0; color: var(--tinta-2); }
+.sem-fichas { padding: 6px 16px 6px 0; color: var(--tinta-2); overflow-wrap: anywhere; }
+
+/* abas: personagens de um lado, Bestiário do outro; a pesquisa fica logo abaixo */
+.fichas > .campo { width: auto; }
+.abas { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--borda-campo); }
+.aba { min-height: var(--toque); padding: 0 4px; border: 0; border-radius: 4px 4px 0 0; background: none; color: var(--tinta-2); font: 400 1.1875rem/1 var(--titulo); }
+.aba[aria-pressed="true"] { background: var(--realce); color: var(--tinta); box-shadow: inset 0 -3px 0 var(--botao); }
+
+/* andares do Bestiário: cada um abre e fecha */
+.andar-nome { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 6px; width: calc(100% - 16px); min-height: var(--toque); padding: 0 4px 0 0; border: 0; border-bottom: 1px dotted var(--borda-campo); background: none; text-align: left; font: 400 1.1875rem/1 var(--titulo); }
+.andar-nome .icone { width: 18px; height: 18px; rotate: 180deg; }
+.andar-nome[aria-expanded="true"] .icone { rotate: -90deg; }
+.andar-nome b { color: var(--tinta-2); font: 700 1.0625rem/1 var(--texto); }
+.andar.atual .andar-nome span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.andar ul { display: grid; gap: 7px; padding: 8px 0 4px; }
+.marcador.criatura { grid-template-columns: minmax(0, 1fr); }
+.marcador.criatura .marcador-nome { padding-right: 50px; }
+.marcador-nome small { overflow-wrap: anywhere; }
+.marcador-ameaca { position: absolute; right: 12px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid; border-radius: 50%; font-weight: 800; overflow: hidden; }
 
 /* ================================================== FOLHA DE ROSTO E AÇÕES */
 main { min-width: 0; padding: 14px 12px 96px; container: principal / inline-size; }
@@ -401,6 +419,24 @@ legend { padding: 0 0 6px; font-size: 1.4rem; }
 #xp .moeda { border: 0; border-top: 1px solid var(--borda-campo); padding-top: 14px; }
 #xp .moeda-nome { font: 400 1.5rem/1 var(--titulo); }
 
+/* ---------- criatura ---------- */
+#criatura .campos .linha { grid-column: 1 / -1; }
+#criatura .valor { grid-template-columns: minmax(0, 1fr) auto; }
+#criatura .barra-mexer { row-gap: 5px; }
+.barra-base { display: flex; align-items: center; gap: 8px; }
+.barra-base .campo { width: 4.1em; min-height: 36px; margin: 0; padding: 0 4px; text-align: center; font-weight: 700; }
+.slots { display: grid; gap: 9px; }
+.slot { display: grid; grid-template: "nome nome fora" auto "dano efeito efeito" auto "descricao descricao descricao" auto / minmax(0, 2fr) minmax(0, 3fr) var(--toque); gap: 7px; padding: 9px; border: 1px solid var(--borda); border-radius: 4px; background: var(--realce); }
+.slot.loots { grid-template: "nome nome fora" auto "quantidade descricao descricao" auto / minmax(8.6em, 1fr) minmax(0, 1fr) var(--toque); }
+@container capitulo (max-width: 314px) { .slot.loots { grid-template: "nome nome fora" auto "quantidade quantidade quantidade" auto "descricao descricao descricao" auto / minmax(0, 1fr) minmax(0, 1fr) var(--toque); } }
+.slot-nome { grid-area: nome; }
+.slot-nome .campo { font-weight: 700; }
+.slot-dano { grid-area: dano; }
+.slot-efeito { grid-area: efeito; }
+.slot-quantidade { grid-area: quantidade; }
+.slot-descricao { grid-area: descricao; }
+.slot-fora { grid-area: fora; align-self: end; }
+
 .mexeu { animation: mexeu .45s ease-out; }
 @keyframes mexeu { from { background: var(--botao); color: var(--botao-tinta); } }
 
@@ -514,7 +550,7 @@ body:has(.dados:not([hidden])) .torrada { top: calc(var(--alt-tempo) + 12px); bo
   .bt.principal:hover:enabled { background: var(--botao-forte); border-color: var(--botao-forte); }
   .bt.perigo:hover:enabled { filter: brightness(.88); }
   .passo-bt:hover:enabled { background: var(--botao); color: var(--botao-tinta); }
-  .hora:hover, .atalhos a:hover, .verbete:not([aria-current="true"]):hover { background: var(--realce); }
+  .hora:hover, .atalhos a:hover, .verbete:not([aria-current="true"]):hover, .aba:hover:enabled, .andar-nome:hover:enabled { background: var(--realce); }
   .escolher button:hover:enabled { border-color: var(--botao); border-style: solid; }
   .ver-conta:hover { color: var(--tinta); text-decoration-style: solid; }
   .marcador:hover { margin-left: 8px; }

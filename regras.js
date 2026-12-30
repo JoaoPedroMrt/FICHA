@@ -1,9 +1,9 @@
 /*
   REGRAS DO ASCENSUM
 
-  Contas da ficha, dos dados e do relógio. Nada aqui mexe na página: as funções
-  recebem a ficha e devolvem números. Os valores usados (5 por Defesa, 20 de
-  espaço, perda de fome...) vêm de dados.js, em "regras".
+  Contas da ficha, das criaturas, dos dados e do relógio. Nada aqui mexe na
+  página: as funções recebem a ficha e devolvem números. Os valores usados (5 por
+  Defesa, 20 de espaço, perda de fome...) vêm de dados.js, em "regras".
 */
 const Regras = (() => {
   "use strict";
@@ -17,6 +17,18 @@ const Regras = (() => {
     { id: "felicidade", nome: "Felicidade" },
   ];
   const GASTAS_PELO_TEMPO = ["fome", "sede"];
+
+  // Bestiário: a criatura tem outras barras e listas de slots, com texto livre em cada campo.
+  const BARRAS_CRIATURA = [
+    { id: "vida", nome: "Vida" },
+    { id: "energia", nome: "Energia" },
+    { id: "mana", nome: "Mana" },
+  ];
+  const SLOTS = {
+    ataques: ["nome", "dano", "efeito", "descricao"],
+    habilidades: ["nome", "dano", "efeito", "descricao"],
+    loots: ["nome", "quantidade", "descricao"],
+  };
   const LIMITE_DESFAZER = 50;
 
   let C = null; // catálogo pronto para consulta, montado a partir de dados.js
@@ -29,6 +41,7 @@ const Regras = (() => {
     const n = Math.trunc(Number(v));
     return Number.isFinite(n) ? n : padrao;
   };
+  const txt = (v) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
   const somar = (lista, f) => lista.reduce((s, x) => s + f(x), 0);
   const novoId = (letra) => letra + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -38,11 +51,12 @@ const Regras = (() => {
     const valor = (tipo) => (nome) => ({ id: idDe(nome), nome, tipo });
     const atributos = bruto.atributos.map(valor("atributo"));
     const pericias = bruto.pericias.map(valor("pericia"));
-    const valores = new Map([...atributos, ...pericias].map((v) => [v.id, v]));
+    const mapa = (...listas) => new Map(listas.flat().map((v) => [v.id, v]));
+    const valores = mapa(atributos, pericias);
 
-    const lerBonus = (bonus, onde) =>
+    const lerBonus = (bonus, onde, conhecidos = valores) =>
       Object.entries(bonus || {}).flatMap(([nome, n]) => {
-        const v = valores.get(idDe(nome));
+        const v = conhecidos.get(idDe(nome));
         if (v) return [{ id: v.id, nome: v.nome, valor: Number(n) || 0 }];
         erros.push(`${onde}: "${nome}" não é atributo nem perícia.`);
         return [];
@@ -92,7 +106,12 @@ const Regras = (() => {
       profissao: indice(profissoes, "Profissões"),
       geral: indice(gerais, "Habilidades gerais"),
     };
-    const emVezes = (soma, onde) => lerBonus(soma, onde).map(({ id, nome, valor: vezes }) => ({ id, nome, vezes }));
+    const emVezes = (soma, onde, conhecidos) => lerBonus(soma, onde, conhecidos).map(({ id, nome, valor: vezes }) => ({ id, nome, vezes }));
+
+    // Criaturas: os atributos dos personagens e só algumas perícias.
+    const dasCriaturas = bruto.regras.criaturas;
+    const criatura = { atributos, pericias: dasCriaturas.pericias.map(valor("pericia")) };
+    criatura.valores = mapa(criatura.atributos, criatura.pericias);
     const regras = {
       ...bruto.regras,
       barras: Object.fromEntries(
@@ -100,10 +119,16 @@ const Regras = (() => {
       ),
       inventario: { base: bruto.regras.inventario.base, soma: emVezes(bruto.regras.inventario.soma, "regras do inventário") },
       potencial: Number(bruto.regras.potencial) || 5,
+      criaturas: {
+        ...dasCriaturas,
+        barras: Object.fromEntries(
+          Object.entries(dasCriaturas.barras).map(([id, b]) => [id, { soma: emVezes(b.soma, `regras de ${id} das criaturas`, criatura.valores), minimo: inteiro(b.minimo) }]),
+        ),
+      },
     };
 
     C = {
-      atributos, pericias, valores, racas, classes, profissoes, gerais, regras, erros,
+      atributos, pericias, valores, criatura, racas, classes, profissoes, gerais, regras, erros,
       moedas: bruto.moedas,
       raca: (id) => porId.raca.get(id) || null,
       semirraca: (raca, id) => porId.raca.get(raca)?.semirracas.find((s) => s.id === id) || null,
@@ -145,7 +170,6 @@ const Regras = (() => {
   function normalizar(o) {
     if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("ficha inválida");
     const f = novaFicha();
-    const txt = (v) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
     const id = (v) => (typeof v === "string" && v ? v : null);
     const textos = (base, v) => Object.fromEntries(Object.keys(base).map((k) => [k, txt(v?.[k])]));
     const idsDe = (v, tipo) => (Array.isArray(v) ? v : []).map((x) => (C.valores.get(x)?.tipo === tipo ? x : null));
@@ -246,8 +270,7 @@ const Regras = (() => {
   // subir ou baixar um atributo muda o máximo sem apagar nem curar o dano levado.
   const atual = (f, id, max = maximos(f)[id].max) => (max === null ? null : Math.max(0, max - (f.falta[id] || 0)));
 
-  function definirAtual(f, id, valor) {
-    const max = maximos(f)[id].max;
+  function definirAtual(f, id, valor, max = maximos(f)[id].max) {
     if (max === null) return;
     const falta = max - Math.max(0, Math.min(max, valor));
     if (falta) f.falta[id] = falta;
@@ -345,6 +368,66 @@ const Regras = (() => {
   // ------------------------------------------------------------ moedas
   const emCobre = (f) => somar(C.moedas, (m) => (f.moedas[m.id] || 0) * m.cobre);
 
+  // ------------------------------------------------------------ criaturas do Bestiário
+  // Não têm raça, classe nem profissão: cada número é o que foi digitado na ficha.
+  const andar = (v) => Math.min(C.regras.criaturas.andares, Math.max(1, inteiro(v, 1)));
+
+  function novaCriatura(noAndar = 1) {
+    return {
+      id: novoId("c"),
+      nome: "",
+      categoria: "",
+      andar: andar(noAndar),
+      tamanho: "",
+      ameaca: "",
+      base: Object.fromEntries(BARRAS_CRIATURA.map((b) => [b.id, 0])),
+      falta: {}, // quanto falta para cada barra encher, como na ficha de personagem
+      valores: {}, // atributos e perícias
+      ataques: [],
+      habilidades: [],
+      loots: [],
+    };
+  }
+
+  // tipo: "ataques", "habilidades" ou "loots"
+  const novoSlot = (tipo, o = {}) => ({ id: novoId("s"), ...Object.fromEntries(SLOTS[tipo].map((campo) => [campo, txt(o[campo])])) });
+
+  // Recebe qualquer objeto (arquivo importado, versão antiga) e devolve uma criatura válida.
+  function normalizarCriatura(o) {
+    if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("criatura inválida");
+    const c = novaCriatura(o.andar);
+
+    if (typeof o.id === "string" && o.id) c.id = o.id;
+    // tamanho ou ameaça que saiu de dados.js continua guardado, como raça e classe
+    for (const campo of ["nome", "categoria", "tamanho", "ameaca"]) c[campo] = txt(o[campo]);
+    for (const { id: b } of BARRAS_CRIATURA) {
+      c.base[b] = inteiro(o.base?.[b]);
+      const falta = Math.max(0, inteiro(o.falta?.[b]));
+      if (falta) c.falta[b] = falta;
+    }
+    for (const v of C.criatura.valores.keys()) {
+      const n = inteiro(o.valores?.[v]);
+      if (n) c.valores[v] = n;
+    }
+    for (const tipo of Object.keys(SLOTS)) {
+      c[tipo] = (Array.isArray(o[tipo]) ? o[tipo] : []).filter((s) => s && typeof s === "object").map((s) => novoSlot(tipo, s));
+    }
+    return c;
+  }
+
+  // Máximo de cada barra = base + (atributo ou perícia × número). Como em maximos(),
+  // "minimo" só vem quando foi ele que valeu.
+  function maximosCriatura(c) {
+    return Object.fromEntries(BARRAS_CRIATURA.map(({ id }) => {
+      const { soma, minimo } = C.regras.criaturas.barras[id];
+      const partes = soma.map(({ id: v, nome, vezes }) => ({ nome, valor: (c.valores[v] || 0) * vezes }));
+      const conta = c.base[id] + somar(partes, (p) => p.valor);
+      return [id, { max: Math.max(minimo, conta), partes, minimo: conta < minimo ? minimo : null }];
+    }));
+  }
+  const atualCriatura = (c, id) => atual(c, id, maximosCriatura(c)[id].max);
+  const definirAtualCriatura = (c, id, valor) => definirAtual(c, id, valor, maximosCriatura(c)[id].max);
+
   // ------------------------------------------------------------ dados
   const UM_POR_UM = 1_000_000; // acima disso, sorteia direto quantos dados caíram em cada face
 
@@ -434,11 +517,12 @@ const Regras = (() => {
   }
 
   return {
-    BARRAS, semAcento, idDe, inteiro, novoId,
+    BARRAS, BARRAS_CRIATURA, SLOTS, semAcento, idDe, inteiro, novoId,
     carregar, novaFicha, normalizar,
     origens, bonus, total, maximos, atual, definirAtual,
     habilidades, editarHabilidade, edicoesPerdidas, trocar,
     inventario, itensBaseFaltando, pegarItensBase, largarItem, emCobre, girarDados,
+    andar, novaCriatura, novoSlot, normalizarCriatura, maximosCriatura, atualCriatura, definirAtualCriatura,
     novoRelogio, avancarTurno, acertarRelogio, desfazerTurno,
   };
 })();

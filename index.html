@@ -59,9 +59,16 @@
         <svg class="icone" aria-hidden="true"><use href="#i-fechar"/></svg>
       </button>
     </div>
+    <!-- data-aba: o elemento só aparece naquela aba -->
+    <div class="abas" role="group" aria-label="O que a lista mostra">
+      <button type="button" class="aba" id="aba-personagens" aria-pressed="true">Personagens</button>
+      <button type="button" class="aba" id="aba-bestiario" aria-pressed="false">Bestiário</button>
+    </div>
     <button type="button" class="bt" id="nova">
-      <svg class="icone" aria-hidden="true"><use href="#i-tinteiro"/></svg>Nova ficha
+      <svg class="icone" aria-hidden="true"><use href="#i-tinteiro"/></svg><span data-aba="personagens">Nova ficha</span><span data-aba="bestiario" hidden>Nova criatura</span>
     </button>
+    <input type="search" class="campo" id="pesquisa-personagens" data-aba="personagens" placeholder="Pesquisar por nome" aria-label="Pesquisar personagem por nome" autocomplete="off">
+    <input type="search" class="campo" id="pesquisa-bestiario" data-aba="bestiario" placeholder="Pesquisar por nome" aria-label="Pesquisar criatura por nome" autocomplete="off" hidden>
     <ul id="lista-fichas"></ul>
     <p class="nota" id="nota-cadeado">O cadeado fechado protege a ficha: ela não perde fome nem sede quando o turno avança.</p>
     <p class="nota">As fichas ficam só neste navegador. Exporte uma cópia de vez em quando.</p>
@@ -95,11 +102,13 @@
 
     <div class="capitulo vazio" id="vazio" hidden>
       <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
-      <p>Esta página ainda está em branco. Crie uma ficha ou importe uma que você já exportou.</p>
-      <button type="button" class="bt principal" id="vazio-nova"><svg class="icone" aria-hidden="true"><use href="#i-tinteiro"/></svg>Nova ficha</button>
+      <p data-aba="personagens">Esta página ainda está em branco. Crie uma ficha ou importe uma que você já exportou.</p>
+      <p data-aba="bestiario" hidden>Esta página ainda está em branco. Crie uma criatura ou importe uma que você já exportou.</p>
+      <button type="button" class="bt principal" id="vazio-nova"><svg class="icone" aria-hidden="true"><use href="#i-tinteiro"/></svg><span data-aba="personagens">Nova ficha</span><span data-aba="bestiario" hidden>Nova criatura</span></button>
     </div>
 
-    <nav class="atalhos so-com-ficha" aria-label="Capítulos da ficha">
+    <!-- ============================== PERSONAGEM ============================== -->
+    <nav class="atalhos so-com-ficha" data-aba="personagens" aria-label="Capítulos da ficha">
       <a href="#informacoes">Informações</a>
       <a href="#status">Status</a>
       <a href="#valores">Atributos e perícias</a>
@@ -110,7 +119,7 @@
       <a href="#moedas">Moedas e XP</a>
     </nav>
 
-    <div class="paginas so-com-ficha">
+    <div class="paginas so-com-ficha" data-aba="personagens" id="personagem">
       <div class="pagina">
 
         <section class="capitulo" id="informacoes">
@@ -248,6 +257,113 @@
           <ul class="moedas" id="lista-moedas"></ul>
           <p class="nota" id="em-cobre"></p>
           <ul class="moedas" id="xp"></ul>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ============================== CRIATURA DO BESTIÁRIO ============================== -->
+    <nav class="atalhos so-com-ficha" data-aba="bestiario" aria-label="Capítulos da criatura" hidden>
+      <a href="#c-informacoes">Informações</a>
+      <a href="#c-status">Status</a>
+      <a href="#c-valores">Atributos e perícias</a>
+      <a href="#c-ataques">Ataques</a>
+      <a href="#c-habilidades">Habilidades</a>
+      <a href="#c-loots">Loots</a>
+    </nav>
+
+    <div class="paginas so-com-ficha" data-aba="bestiario" id="criatura" hidden>
+      <div class="pagina">
+
+        <section class="capitulo" id="c-informacoes">
+          <header class="cap-topo">
+            <span class="capitular" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>I</b></span>
+            <p>Capítulo I</p>
+            <h2 aria-label="Informações">nformações</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <div class="campos">
+            <label class="linha">Nome da criatura
+              <input class="campo grande" id="c-nome" data-campo="nome" autocomplete="off" maxlength="80">
+            </label>
+            <label>Categoria
+              <input class="campo" data-campo="categoria" autocomplete="off" maxlength="80">
+            </label>
+            <label>Andar
+              <select class="campo" id="c-andar"></select>
+            </label>
+            <label>Tamanho
+              <select class="campo" id="c-tamanho" data-campo="tamanho"><option value="">Escolher</option></select>
+            </label>
+            <label>Ameaça
+              <select class="campo" id="c-ameaca" data-campo="ameaca"><option value="">Escolher</option></select>
+            </label>
+          </div>
+        </section>
+
+        <section class="capitulo" id="c-status">
+          <header class="cap-topo">
+            <span class="capitular v2" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>S</b></span>
+            <p>Capítulo II</p>
+            <h2 aria-label="Status">tatus</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <div id="c-barras"></div>
+        </section>
+
+        <section class="capitulo" id="c-valores">
+          <header class="cap-topo">
+            <span class="capitular v3" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>A</b></span>
+            <p>Capítulo III</p>
+            <h2 aria-label="Atributos e perícias">tributos e perícias</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <div class="valores-topo"><h3>Atributos</h3></div>
+          <ul class="valores" id="c-atributos"></ul>
+          <div class="valores-topo"><h3>Perícias</h3></div>
+          <ul class="valores" id="c-pericias"></ul>
+        </section>
+
+      </div>
+      <div class="pagina">
+
+        <section class="capitulo" id="c-ataques">
+          <header class="cap-topo">
+            <span class="capitular v4" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>A</b></span>
+            <p>Capítulo IV</p>
+            <h2 aria-label="Ataques">taques</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <ul class="slots" id="c-lista-ataques"></ul>
+          <div class="botoes">
+            <button type="button" class="bt" id="novo-ataque"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Novo ataque</button>
+          </div>
+        </section>
+
+        <section class="capitulo" id="c-habilidades">
+          <header class="cap-topo">
+            <span class="capitular v2" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>H</b></span>
+            <p>Capítulo V</p>
+            <h2 aria-label="Habilidades">abilidades</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <ul class="slots" id="c-lista-habilidades"></ul>
+          <div class="botoes">
+            <button type="button" class="bt" id="nova-habilidade"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Nova habilidade</button>
+          </div>
+        </section>
+
+        <section class="capitulo" id="c-loots">
+          <header class="cap-topo">
+            <span class="capitular" aria-hidden="true"><svg viewBox="0 0 72 72"><use href="#o-vinha"/></svg><b>L</b></span>
+            <p>Capítulo VI</p>
+            <h2 aria-label="Loots">oots</h2>
+          </header>
+          <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <ul class="slots" id="c-lista-loots"></ul>
+          <div class="botoes">
+            <button type="button" class="bt" id="novo-loot"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Novo loot</button>
+          </div>
         </section>
 
       </div>
