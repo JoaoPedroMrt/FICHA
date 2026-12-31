@@ -57,6 +57,7 @@ window.ASCENSUM = {
         vida: { soma: { "Defesa": 3, "Fortitude": 3 }, minimo: 1 },
         energia: { soma: { "Stamina": 3, "Atletismo": 3 }, minimo: 0 },
         mana: { soma: { "Magia": 5 }, minimo: 0 },
+        armadura: { soma: {}, minimo: 0 },
       },
       andares: 10,
       // As criaturas salvas guardam a palavra escolhida. Se você trocar uma delas

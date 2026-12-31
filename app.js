@@ -368,6 +368,10 @@
   // ============================================================ II. STATUS
   const barras = {};
 
+  // "Máximo: 5 de base, +12 da armadura." Para as barras que partem de uma base digitada nelas.
+  const contaDaBase = (base, somas, minimo) =>
+    `Máximo: ${[`${numero(base).replace("-", "−")} de base`, ...somas].join(", ")}.${minimo === null ? "" : ` Nunca fica abaixo de ${numero(minimo)}.`}`;
+
   function montarBarras() {
     $("#barras").append(...Regras.BARRAS.map(({ id, nome }) => {
       const mexer = (d) => mudar((f) => Regras.definirAtual(f, id, Regras.atual(f, id) + d));
@@ -380,8 +384,14 @@
       const valor = el("div", { className: "barra-valor" });
       const cheio = el("i");
       const trilho = el("div", { className: "trilho" }, cheio);
-      const temConta = id !== "felicidade";
-      const conta = el("dl", { className: "conta", id: `conta-${id}`, hidden: true });
+      // só a Armadura parte de uma base digitada nela, então dispensa o ajuste à mão
+      const base = id === "armadura" && campoNumero({
+        rotulo: `Base de ${nome}`, min: 0,
+        ler: () => aberta()?.armaduraBase,
+        gravar: (n) => mudar((f) => { f.armaduraBase = n; }),
+      });
+      const temConta = id !== "felicidade" && !base;
+      const conta = base ? el("p", { className: "nota" }) : el("dl", { className: "conta", id: `conta-${id}`, hidden: true });
       const verConta = temConta && el("button", {
         type: "button", className: "ver-conta", "aria-expanded": "false", "aria-controls": conta.id,
         onclick: () => { conta.hidden = !conta.hidden; verConta.setAttribute("aria-expanded", String(!conta.hidden)); verConta.textContent = conta.hidden ? "Ver conta" : "Fechar conta"; },
@@ -395,12 +405,13 @@
       const somaNome = el("dt", { className: "soma" });
       const soma = el("dd", { className: "soma" });
       if (temConta) conta.append(partes, el("dt", {}, "Ajuste à mão"), el("dd", {}, ajuste.no), somaNome, soma);
+      const aoLado = verConta || (base ? el("label", { className: "barra-base" }, "Base", base) : el("span", { className: "nota" }, `Sempre ${C.regras.felicidade}`));
       const linha = el("div", { className: "barra", "data-barra": id },
         el("div", { className: "barra-topo" }, el("span", { className: "barra-nome" }, nome), valor),
         trilho,
-        el("div", { className: "barra-mexer" }, verConta || el("span", { className: "nota" }, `Sempre ${C.regras.felicidade}`), quantia({ rotulo: nome, aplicar: mexer })),
+        el("div", { className: "barra-mexer" }, aoLado, quantia({ rotulo: nome, aplicar: mexer })),
         conta);
-      barras[id] = { linha, valor, atual, max, cheio, trilho, conta, partes, somaNome, soma, ajuste, numeros: [atual, el("span", {}, "de"), max] };
+      barras[id] = { linha, valor, atual, max, cheio, trilho, conta, partes, somaNome, soma, ajuste, base, numeros: [atual, el("span", {}, "de"), max] };
       return linha;
     }));
   }
@@ -423,6 +434,10 @@
       b.atual.atualizar();
       b.max.textContent = numero(max);
       b.cheio.style.width = `${max ? (atual / max) * 100 : 0}%`;
+      if (b.base) {
+        b.base.atualizar();
+        b.conta.textContent = contaDaBase(f.armaduraBase, partes.map((p) => `${sinal(p.valor)} da ${p.nome}`), minimo);
+      }
       if (!b.ajuste) continue;
       b.partes.replaceChildren(...partes.flatMap((p) => [
         el("dt", {}, p.conta ? `${p.nome} (${p.conta.replace("-", "−")})` : p.nome),
@@ -496,6 +511,28 @@
     $("#bonus-texto").replaceChildren(...(p
       ? [el("div", { className: "texto" }, formatar(p.areas), el("p", { className: "nota" }, `Vem da profissão ${p.nome}.`))]
       : [el("p", { className: "nota" }, "A profissão define os bônus gerais."), botao("Escolher profissão", { onclick: abrirProfissao })]));
+  }
+
+  // ============================================================ V. ARMADURA E ARMA
+  // Cada peça mostra ou o botão de usar, ou os campos. "Não usar" só esconde: os textos continuam na ficha.
+  function ligarEquipamento() {
+    for (const caixa of $$("[data-peca]")) {
+      const usar = $(".usar", caixa), naoUsar = $(".nao-usar", caixa);
+      const marcar = (usa, outro) => () => {
+        mudar((f) => { f.usa[caixa.dataset.peca] = usa; });
+        outro.focus({ preventScroll: true }); // o botão tocado some da tela
+      };
+      usar.addEventListener("click", marcar(true, naoUsar));
+      naoUsar.addEventListener("click", marcar(false, usar));
+    }
+  }
+
+  function atualizarEquipamento(f) {
+    for (const caixa of $$("[data-peca]")) {
+      const usa = f.usa[caixa.dataset.peca];
+      $(".usar", caixa).hidden = usa;
+      $("fieldset", caixa).hidden = !usa;
+    }
   }
 
   // ============================================================ VI. INVENTÁRIO
@@ -744,7 +781,7 @@
       b.base.atualizar();
       b.max.textContent = numero(max);
       b.cheio.style.width = `${max ? (Regras.atualCriatura(c, id) / max) * 100 : 0}%`;
-      b.conta.textContent = `Máximo: ${[`${numero(c.base[id]).replace("-", "−")} de base`, ...partes.map((p) => `${sinal(p.valor)} de ${p.nome}`)].join(", ")}.${minimo === null ? "" : ` Nunca fica abaixo de ${numero(minimo)}.`}`;
+      b.conta.textContent = contaDaBase(c.base[id], partes.map((p) => `${sinal(p.valor)} de ${p.nome}`), minimo);
     }
     valoresCriatura.forEach((v) => v.atualizar());
   }
@@ -1404,6 +1441,7 @@
     atualizarRosto(f);
     if (!f) return;
     if (noBestiario()) return atualizarCriatura(f);
+    atualizarEquipamento(f); // antes dos campos: caixa de texto escondida não tem altura para medir
     atualizarCampos("#personagem", f);
     atualizarEscolhidos(f);
     atualizarBarras(f);
@@ -1446,6 +1484,7 @@
   montarEscolhasCriatura();
   montarBarrasCriatura();
   montarValoresCriatura();
+  ligarEquipamento();
   ligarCampos("#personagem", mudar);
   ligarCampos("#criatura", mudarCriatura);
   $("#inv-extra").append(espacoExtra.no);

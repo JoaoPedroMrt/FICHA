@@ -189,25 +189,48 @@
             <h2 aria-label="Armadura e arma">rmadura e arma</h2>
           </header>
           <svg class="arabesco" aria-hidden="true"><use href="#o-arabesco"/></svg>
+          <!-- data-peca: aparece o botão de usar ou os campos, conforme o que a ficha usa -->
           <div class="equipamento">
-            <fieldset>
-              <legend>Armadura</legend>
-              <label class="linha">Nome <input class="campo" data-campo="armadura.nome" autocomplete="off"></label>
-              <label>Valor de defesa <input class="campo" data-campo="armadura.defesa" type="number" step="any" inputmode="decimal"></label>
-              <label>Bônus de habilidades <input class="campo" data-campo="armadura.bonus" autocomplete="off"></label>
-              <label class="linha">Descrição <textarea class="campo" data-campo="armadura.descricao" rows="2"></textarea></label>
-              <label class="linha">Habilidade <textarea class="campo" data-campo="armadura.habilidade" rows="2"></textarea></label>
-            </fieldset>
-            <fieldset>
-              <legend>Arma</legend>
-              <label class="linha">Nome <input class="campo" data-campo="arma.nome" autocomplete="off"></label>
-              <label>Dano <input class="campo" data-campo="arma.dano" autocomplete="off"></label>
-              <label>Potencial <input class="campo" data-campo="arma.potencial" type="number" step="any" inputmode="decimal"></label>
-              <label class="linha">Descrição <textarea class="campo" data-campo="arma.descricao" rows="2"></textarea></label>
-              <label class="linha">Habilidade <textarea class="campo" data-campo="arma.habilidade" rows="2"></textarea></label>
-            </fieldset>
+            <div data-peca="armadura">
+              <button type="button" class="bt usar">Usar armadura</button>
+              <fieldset hidden>
+                <legend>Armadura</legend>
+                <button type="button" class="bt discreto nao-usar" aria-label="Não usar armadura">Não usar</button>
+                <label class="linha">Nome <input class="campo" data-campo="armadura.nome" autocomplete="off"></label>
+                <label>Valor de defesa <input class="campo" data-campo="armadura.defesa" type="number" step="any" inputmode="decimal"></label>
+                <label>Bônus de habilidades <input class="campo" data-campo="armadura.bonus" autocomplete="off"></label>
+                <label class="linha">Descrição <textarea class="campo" data-campo="armadura.descricao" rows="2"></textarea></label>
+                <label class="linha">Habilidade <textarea class="campo" data-campo="armadura.habilidade" rows="2"></textarea></label>
+              </fieldset>
+            </div>
+            <div class="armas">
+              <div data-peca="arma">
+                <button type="button" class="bt usar">Usar arma</button>
+                <fieldset hidden>
+                  <legend>Arma</legend>
+                  <button type="button" class="bt discreto nao-usar" aria-label="Não usar arma">Não usar</button>
+                  <label class="linha">Nome <input class="campo" data-campo="arma.nome" autocomplete="off"></label>
+                  <label>Dano <input class="campo" data-campo="arma.dano" autocomplete="off"></label>
+                  <label>Potencial <input class="campo" data-campo="arma.potencial" type="number" step="any" inputmode="decimal"></label>
+                  <label class="linha">Descrição <textarea class="campo" data-campo="arma.descricao" rows="2"></textarea></label>
+                  <label class="linha">Habilidade <textarea class="campo" data-campo="arma.habilidade" rows="2"></textarea></label>
+                </fieldset>
+              </div>
+              <div data-peca="armaSecundaria">
+                <button type="button" class="bt usar">Usar arma secundária</button>
+                <fieldset hidden>
+                  <legend>Arma secundária</legend>
+                  <button type="button" class="bt discreto nao-usar" aria-label="Não usar arma secundária">Não usar</button>
+                  <label class="linha">Nome <input class="campo" data-campo="armaSecundaria.nome" autocomplete="off"></label>
+                  <label>Dano <input class="campo" data-campo="armaSecundaria.dano" autocomplete="off"></label>
+                  <label>Potencial <input class="campo" data-campo="armaSecundaria.potencial" type="number" step="any" inputmode="decimal"></label>
+                  <label class="linha">Descrição <textarea class="campo" data-campo="armaSecundaria.descricao" rows="2"></textarea></label>
+                  <label class="linha">Habilidade <textarea class="campo" data-campo="armaSecundaria.habilidade" rows="2"></textarea></label>
+                </fieldset>
+              </div>
+            </div>
           </div>
-          <p class="nota">O valor e o bônus da armadura não somam no atributo Defesa.</p>
+          <p class="nota">O valor e o bônus da armadura não somam no atributo Defesa. O valor soma na barra de Armadura, em Status.</p>
         </section>
 
         <section class="capitulo" id="inventario">

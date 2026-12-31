@@ -91,6 +91,7 @@
 [data-barra="fome"] { --cor: #A8642A; }
 [data-barra="sede"] { --cor: #3F8F9E; }
 [data-barra="felicidade"] { --cor: #C2618F; }
+[data-barra="armadura"] { --cor: #4F5B67; }
 
 /* ================================================== BASE */
 *, *::before, *::after { box-sizing: border-box; }
@@ -362,9 +363,11 @@ label .campo.grande { font-size: 1.25rem; }
 .escolhas select { flex: 1 1 130px; }
 
 /* ---------- armadura e arma ---------- */
-.equipamento { display: grid; gap: 22px; }
+.equipamento, .armas { display: grid; gap: 22px; align-content: start; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; align-content: start; }
 legend { padding: 0 0 6px; font-size: 1.4rem; }
+[data-peca] { position: relative; }
+.nao-usar { position: absolute; top: -9px; right: -.85em; } /* na linha do título, com o texto alinhado aos campos */
 .equipamento + .nota { margin-top: 14px; }
 
 /* ---------- inventário ---------- */
@@ -422,7 +425,8 @@ legend { padding: 0 0 6px; font-size: 1.4rem; }
 /* ---------- criatura ---------- */
 #criatura .campos .linha { grid-column: 1 / -1; }
 #criatura .valor { grid-template-columns: minmax(0, 1fr) auto; }
-#criatura .barra-mexer { row-gap: 5px; }
+/* barra com a base digitada nela: todas as da criatura e a Armadura do personagem */
+:is(#criatura, [data-barra="armadura"]) .barra-mexer { row-gap: 5px; }
 .barra-base { display: flex; align-items: center; gap: 8px; }
 .barra-base .campo { width: 4.1em; min-height: 36px; margin: 0; padding: 0 4px; text-align: center; font-weight: 700; }
 .slots { display: grid; gap: 9px; }

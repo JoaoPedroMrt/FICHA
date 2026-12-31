@@ -15,6 +15,7 @@ const Regras = (() => {
     { id: "fome", nome: "Fome" },
     { id: "sede", nome: "Sede" },
     { id: "felicidade", nome: "Felicidade" },
+    { id: "armadura", nome: "Armadura" },
   ];
   const GASTAS_PELO_TEMPO = ["fome", "sede"];
 
@@ -23,6 +24,7 @@ const Regras = (() => {
     { id: "vida", nome: "Vida" },
     { id: "energia", nome: "Energia" },
     { id: "mana", nome: "Mana" },
+    { id: "armadura", nome: "Armadura" },
   ];
   const SLOTS = {
     ataques: ["nome", "dano", "efeito", "descricao"],
@@ -153,8 +155,11 @@ const Regras = (() => {
       pontos: {},
       falta: {}, // quanto falta para cada barra encher (o dano, a fome gasta...)
       ajuste: {}, // soma manual ao máximo de cada barra
+      armaduraBase: 0, // digitada na barra de Armadura: soma com a defesa da armadura em uso
+      usa: { armadura: false, arma: false, armaSecundaria: false }, // sem uso, a peça some da ficha, mas os textos ficam guardados
       armadura: { nome: "", defesa: "", bonus: "", descricao: "", habilidade: "" },
       arma: { nome: "", dano: "", potencial: "", descricao: "", habilidade: "" },
+      armaSecundaria: { nome: "", dano: "", potencial: "", descricao: "", habilidade: "" },
       espacoExtra: 0,
       itens: [],
       poder: { nome: "", nivel: 1, texto: "" },
@@ -189,8 +194,13 @@ const Regras = (() => {
       if (falta) f.falta[b] = falta;
       if (ajuste) f.ajuste[b] = ajuste;
     }
-    f.armadura = textos(f.armadura, o.armadura);
-    f.arma = textos(f.arma, o.arma);
+    f.armaduraBase = Math.max(0, inteiro(o.armaduraBase));
+    for (const peca of Object.keys(f.usa)) {
+      f[peca] = textos(f[peca], o[peca]);
+      // ficha antiga não diz o que está em uso: vale se tem algo escrito
+      const usa = o.usa?.[peca];
+      f.usa[peca] = typeof usa === "boolean" ? usa : Object.values(f[peca]).some((t) => t.trim());
+    }
     f.espacoExtra = inteiro(o.espacoExtra);
     f.itens = (Array.isArray(o.itens) ? o.itens : []).filter((i) => i && typeof i === "object").map((i) => ({
       id: novoId("i"),
@@ -237,6 +247,12 @@ const Regras = (() => {
 
   const total = (f, id, b = bonus(f)) => (f.pontos[id] || 0) + somar(b[id] || [], (x) => x.valor);
 
+  // O valor de defesa é guardado como texto: vazio ou inválido vale 0, e decimal é arredondado para baixo só aqui, na conta.
+  function defesaDaArmadura(f) {
+    const n = Math.floor(Number(f.armadura.defesa.replace(",", ".")));
+    return Number.isFinite(n) ? n : 0;
+  }
+
   // Máximo de cada barra e a conta que levou a ele. max null = a barra não existe.
   // "minimo" só vem quando foi ele que valeu, porque a conta deu menos.
   function maximos(f) {
@@ -246,6 +262,12 @@ const Regras = (() => {
     for (const { id } of BARRAS) {
       if (id === "felicidade") {
         r[id] = { max: C.regras.felicidade, partes: [], ajuste: 0, minimo: null };
+        continue;
+      }
+      if (id === "armadura") { // também não depende da raça: base digitada na barra + armadura em uso
+        const partes = f.usa.armadura ? [{ nome: "armadura", valor: defesaDaArmadura(f) }] : [];
+        const conta = f.armaduraBase + somar(partes, (p) => p.valor);
+        r[id] = { max: Math.max(0, conta), partes, ajuste: 0, minimo: conta < 0 ? 0 : null };
         continue;
       }
       const regra = C.regras.barras[id];
@@ -272,7 +294,10 @@ const Regras = (() => {
 
   function definirAtual(f, id, valor, max = maximos(f)[id].max) {
     if (max === null) return;
-    const falta = max - Math.max(0, Math.min(max, valor));
+    const novo = Math.max(0, Math.min(max, valor));
+    // sem a armadura, o dano guardado pode passar do máximo: se a barra não muda de valor, ele fica como está
+    if (id === "armadura" && novo === atual(f, id, max)) return;
+    const falta = max - novo;
     if (falta) f.falta[id] = falta;
     else delete f.falta[id];
   }
